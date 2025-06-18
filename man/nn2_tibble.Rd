@@ -15,20 +15,92 @@ nn2_tibble(case, control, num_neighbors, features, ...)
 
 \item{features}{A character vector of feature names to be used for matching.}
 
-\item{...}{Additional arguments to be passed to the @RANN::nn2 function.}
+\item{...}{Additional arguments to be passed to the \code{\link[RANN:nn2]{RANN::nn2()}} function.}
 }
 \value{
 A \code{tibble} containing the matched \code{control}s.
 }
 \description{
-This function performs nearest neighbor matching using the @RANN package and returns a \code{tibble} of \code{control}s that most closely match the \code{case}s.
+This function performs nearest neighbor matching using the \link{RANN} package and returns a \link[tibble:tibble]{tibble} of \code{control}s that most closely match the \code{case}s.
 }
 \examples{
 # Example usage
-    case_data <- data.frame(id = 1:5, feature1 = rnorm(5), feature2 = rnorm(5))
-    control_data <- data.frame(id = 6:10, feature1 = rnorm(5), feature2 = rnorm(5))
-    matched_controls <- nn2_tibble(case_data, control_data, num_neighbors = 2, features = c("feature1", "feature2"))
-print(matched_controls)
 
+  # load the required packages
+  library(dplyr)
+
+    # Generate some example data
+
+    n_cases <- 5
+    n_controls <- 1000000
+
+    case_data <- data.frame(
+      id = 1:n_cases,
+      feature1 = runif(n_cases),
+      feature2 = runif(n_cases),
+      feature3 = rnorm(n_cases),
+      feature4 = rnorm(n_cases, mean = 2, sd = 0.5),
+      feature5 = runif(n_cases),
+      feature6 = rpois(n_cases, lambda=2)
+      )
+
+    # Create a specific case out of an old one
+
+    the_one <- case_data \%>\%
+      filter(id == 1) \%>\%
+      mutate(feature1 = 0) \%>\%
+      mutate(feature2 = 1) \%>\%
+      mutate(feature3 = .5) \%>\%
+      mutate(feature4 = 2*pi) \%>\%
+      mutate(feature5 = .75) \%>\%
+      mutate(feature6 = 42)
+
+    # Remove the old and put our specific case back in cases
+    case_data <- case_data \%>\%
+      filter(id != 1) \%>\%
+      bind_rows(the_one) \%>\%
+      arrange(id)
+
+    # Generate some example control data
+
+    control_data <- data.frame(
+      id = 1:n_controls,
+      feature1 = runif(n_controls),
+      feature2 = runif(n_controls),
+      feature3 = rnorm(n_controls),
+      feature4 = rnorm(n_controls, mean = 2, sd = 0.5),
+      feature5 = runif(n_controls),
+      feature6 = rpois(n_controls, lambda=2)
+      )
+
+    # Replace a control item with our specific case
+
+    control_data <- control_data \%>\%
+      filter(id != 1) \%>\%
+      bind_rows(the_one) \%>\%
+      arrange(id)
+
+    # Perform nearest neighbor matching
+    matched_controls <- nn2_tibble(
+      case_data, control_data,
+      num_neighbors = 3,
+      features = c("feature1", "feature2", "feature3", "feature4", "feature5", "feature6"),
+      )
+
+    # our specific case is in both decks because we placed him there
+
+    matched_controls \%>\%
+      filter(.case_id == 1 | .control_id == 1) \%>\%
+      filter(id == 1) \%>\%
+      filter(.distance == 0) \%>\%
+      glimpse()
+
+
+    # some other matches to our specific case
+
+    matched_controls  \%>\%
+      filter(.case_id == 1) \%>\%
+      filter(.control_id != 1)  \%>\%
+      glimpse()
 
 }
