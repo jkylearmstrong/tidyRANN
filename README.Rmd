@@ -39,8 +39,9 @@ library('tidyRANN')
 
 
 ```{r cars}
-n_cases <- 5
-n_controls <- 1000000
+n_cases <- sample(3:7,  size = 1, replace = FALSE)
+n_controls <- 10^(sample(5:6,  size = 1, replace = FALSE))
+num_neighbors = sample(3:5,  size = 1, replace = FALSE)
 ```
 
 ```{r}
