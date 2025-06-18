@@ -4,7 +4,7 @@
 \alias{nn2_tibble}
 \title{nn2_tibble}
 \usage{
-nn2_tibble(case, control, num_neighbors, features, ...)
+nn2_tibble(case, control, num_neighbors, features, ..., debug = TRUE)
 }
 \arguments{
 \item{case}{A data frame containing the case data.}

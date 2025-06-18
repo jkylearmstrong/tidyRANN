@@ -98,7 +98,11 @@
 #'       glimpse()
 #'
 
-nn2_tibble <- function(case, control, num_neighbors, features, ...) {
+nn2_tibble <- function(case, control, num_neighbors, features, ..., .debug = FALSE) {
+
+  if(.debug == TRUE){
+    browser()
+  }
 
   n_cases <- nrow(case)
   n_controls <- nrow(control)

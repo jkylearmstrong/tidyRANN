@@ -129,3 +129,58 @@ matched_controls  %>%
   glimpse()
 ```
 
+
+```{r}
+the_number_s <- tibble(
+  numer = c(0,0,0,0),
+  denom = c(0,0,0,0),
+  ratio = c(sqrt(2), exp(1), pi, (1 + sqrt(5))/2 ),
+  rational = c(0,0,0,0),
+  label = c("sqrt(2)", "exp(1)", "pi", "(1 + sqrt(5))/2")
+  )
+```
+
+```{r}
+k <- 4
+
+numer <- (10^(k-1)):(10^k)
+denom <- (10^((k-1)-1)):(10^(k-1))
+search <- expand.grid(numer=numer, denom=numer)
+
+w <- k
+
+w <- w-1
+
+while(w > 0){
+  numer_w <- (10^(w-1)):(10^w)
+  denom_w <- (10^((w-1)-1)):(10^(w-1))
+  search_w <- expand.grid(numer=numer_w, denom=denom_w)
+  
+  search <- search |>
+    dplyr::bind_rows(search_w)
+  
+  w <- w -1
+}
+```
+
+```{r}
+Rational_Search <- search |>
+  dplyr::mutate(ratio = numer/denom) |>
+  mutate(rational = 0)
+```
+
+```{r}
+matched_rationals <- nn2_tibble(
+  the_number_s, Rational_Search,
+  num_neighbors = 4,
+  features = c("ratio", 'rational'),
+  debug=TRUE
+)
+```
+
+```{r}
+matched_rationals %>%
+  relocate(label, .after = ratio) %>%
+  select(-rational) %>%
+  print(n = 20)
+```

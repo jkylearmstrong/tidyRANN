@@ -31,7 +31,7 @@ devtools::document()
 devtools::test()
 devtools::check(cran = FALSE, args = c("--no-tests"))
 #devtools::check(cran = FALSE)
-which_version <- "patch" #"major", "minor", "patch", "dev"
+which_version <- "dev" #"major", "minor", "patch", "dev"
 usethis::use_version(which = which_version, push = FALSE)
 
 {
