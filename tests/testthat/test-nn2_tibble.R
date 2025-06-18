@@ -63,7 +63,7 @@ test_that("nn2_tibble works", {
 
   expect_equal(nrow(matched_controls), num_neighbors*n_cases)
   expect_equal(
-    the_one,
+    tibble::as_tibble(the_one),
     matched_controls %>%
       filter(.case_id == 1 | .control_id == 1) %>%
       filter(.distance == 0) %>%

@@ -89,7 +89,7 @@ commit_message <- function(message){
 
 commit_message(
   "
-make page
+made test
   ")
 
 # add tag
