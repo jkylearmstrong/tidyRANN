@@ -6,13 +6,12 @@
 #' @param features A character vector of feature names to be used for matching.
 #' @param ... Additional arguments to be passed to the @RANN::nn2 function.
 #' @return A `tibble` containing the matched `control`s.
-#' @importFrom dplyr bind_rows select rename_with rename mutate left_join
+#' @importFrom dplyr bind_rows select rename_with rename mutate left_join full_join row_number
 #' @importFrom tidyr pivot_longer
 #' @importFrom RANN nn2
 #' @importFrom stringr str_replace str_remove
 #' @importFrom tibble as_tibble
 #' @importFrom stats model.matrix
-#' @importFrom utils row_number
 #' @importFrom purrr map
 #' @importFrom rlang .data
 #'
