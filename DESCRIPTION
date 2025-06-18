@@ -1,6 +1,6 @@
 Package: tidyRANN
 Title: What the Package Does (One Line, Title Case)
-Version: 0.0.0.9000
+Version: 0.0.0.9001
 Authors@R: 
     person("J Kyle", "Armstrong", , "j.kyle.armstrong@gmail.com", role = c("aut", "cre"),
            comment = c(ORCID = "0000-0002-4269-0121"))
@@ -8,14 +8,8 @@ Description: What the package does (one paragraph).
 License: MIT + file LICENSE
 URL: https://github.com/jkylearmstrong/tidyRANN
 BugReports: https://github.com/jkylearmstrong/tidyRANN/issues
-Suggests: 
-    testthat (>= 3.0.0),
-    tidymodels (>= 1.3.0),
-    tidyverse (>= 2.0.0)
-Config/testthat/edition: 3
-Encoding: UTF-8
-Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.2
+Depends: 
+    R (>= 4.5)
 Imports: 
     dplyr (>= 1.1.4),
     magrittr (>= 2.0.3),
@@ -25,5 +19,11 @@ Imports:
     stringr (>= 1.5.1),
     tibble (>= 3.3.0),
     tidyr (>= 1.3.1)
-Depends: 
-    R (>= 4.5)
+Suggests: 
+    testthat (>= 3.0.0),
+    tidymodels (>= 1.3.0),
+    tidyverse (>= 2.0.0)
+Config/testthat/edition: 3
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.2
