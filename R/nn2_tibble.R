@@ -100,81 +100,76 @@
 
 nn2_tibble <- function(case, control, num_neighbors, features, ..., .debug = FALSE) {
 
-  if(.debug == TRUE){
+  if (.debug) {
     browser()
+  }
+
+  stopifnot(is.data.frame(case), is.data.frame(control))
+  if (missing(features) || length(features) == 0) {
+    stop("'features' must be a character vector of column names to use for matching")
+  }
+  if (!all(features %in% names(case))) {
+    stop("Some features are missing from 'case'")
+  }
+  if (!all(features %in% names(control))) {
+    stop("Some features are missing from 'control'")
   }
 
   n_cases <- nrow(case)
   n_controls <- nrow(control)
+  if (n_controls == 0) stop("'control' must have at least one row")
+  if (!is.numeric(num_neighbors) || as.integer(num_neighbors) < 1) stop("'num_neighbors' must be a positive integer")
 
   all_data <- bind_rows(case, control)
+  all_data.features <- all_data %>% select(all_of(features))
 
-  all_data.features <- all_data %>%
-    select(all_of(features))
+  # Build model matrix and safely remove intercept if present
+  all_data.M <- stats::model.matrix(~., data = all_data.features)
+  if ("(Intercept)" %in% colnames(all_data.M)) {
+    all_data.M <- all_data.M[, colnames(all_data.M) != "(Intercept)", drop = FALSE]
+  }
 
-  all_data.M <- model.matrix(~., data = all_data.features)[,-1]
-
-  case_data.M <- all_data.M[1:n_cases, ]
-  control_data.M <- all_data.M[(n_cases + 1):(n_cases + n_controls), ]
+  case_data.M <- all_data.M[1:n_cases, , drop = FALSE]
+  control_data.M <- all_data.M[(n_cases + 1):(n_cases + n_controls), , drop = FALSE]
 
   rr_nn2 <- RANN::nn2(
     data = control_data.M,
     query = case_data.M,
-    k = num_neighbors,
+    k = as.integer(num_neighbors),
     ...
   )
 
   nn.idx <- rr_nn2$nn.idx
+  nn.dists <- rr_nn2$nn.dists
 
-  nn_idx_tibble <- as_tibble(nn.idx,
-                             .name_repair = 'universal',
-                             rownames = '.case_id') %>%
-    rename_with(
-      ~ stringr::str_replace(.x,"...", "nn_"),
-    ) %>%
-    rename(.case_id = nn_se_id) %>%
+  # Ensure consistent column names before converting to tibbles
+  if (is.null(colnames(nn.idx))) colnames(nn.idx) <- paste0("nn_", seq_len(ncol(nn.idx)))
+  if (is.null(colnames(nn.dists))) colnames(nn.dists) <- paste0("nn_", seq_len(ncol(nn.dists)))
+
+  nn_idx_tibble <- as_tibble(nn.idx, .name_repair = 'unique', rownames = '.case_id') %>%
     tidyr::pivot_longer(
-      cols = -.case_id,
+      cols = starts_with("nn_"),
       names_to = ".nn",
       values_to = ".control_id"
     )
 
-  nn.dists <- rr_nn2$nn.dists
-
-  nn_dists_tibble <- as_tibble(nn.dists,
-                               .name_repair = 'universal',
-                               rownames = '.case_id') %>%
-    rename_with(
-      ~ stringr::str_replace(.x,"...", "nn_"),
-    ) %>%
-    rename(.case_id = nn_se_id) %>%
+  nn_dists_tibble <- as_tibble(nn.dists, .name_repair = 'unique', rownames = '.case_id') %>%
     tidyr::pivot_longer(
-      cols = -.case_id,
+      cols = starts_with("nn_"),
       names_to = ".nn",
       values_to = ".distance"
     )
 
   RANN_results <- nn_idx_tibble %>%
     full_join(nn_dists_tibble, by = c(".case_id", ".nn")) %>%
-    mutate(.case_id = as.integer(.case_id)) %>%
-    rename(
-      .match_number = .nn
-    ) %>%
     mutate(
-      .match_number = as.integer(stringr::str_remove(.match_number, "nn_")),
-    )
+      .case_id = as.integer(.case_id),
+      .match_number = as.integer(stringr::str_remove(.nn, "^nn_"))
+    ) %>%
+    select(.case_id, .match_number, .control_id, .distance)
 
   matched_controls <- RANN_results %>%
-    left_join(control %>%
-              mutate(.control_id = row_number()),
-              by = c(".control_id" = ".control_id"))
-
-  # results <- list(
-  #   RANN_results = RANN_results,
-  #   matched_controls = matched_controls
-  # )
-  #
-  # class(results) <- c("RANN_results", class(results))
+    left_join(control %>% mutate(.control_id = row_number()), by = ".control_id")
 
   return(matched_controls)
 }
