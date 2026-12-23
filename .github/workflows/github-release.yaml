@@ -1,0 +1,51 @@
+# Turns a pushed version tag into a GitHub release. The tag must match the
+# Version field in DESCRIPTION, so version 0.1.0 is released by the tag v0.1.0.
+# The notes are generated from the merged pull requests.
+on:
+  push:
+    tags: ["v[0-9]*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to create a release for (e.g. v0.1.0)"
+        required: true
+
+name: github-release.yaml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+
+      - name: Check that the tag matches DESCRIPTION
+        run: |
+          version=$(sed -n 's/^Version: *//p' DESCRIPTION)
+          if [ "v${version}" != "${TAG}" ]; then
+            echo "::error::tag ${TAG} does not match DESCRIPTION Version ${version}"
+            exit 1
+          fi
+
+      - name: Create the release, unless it exists
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists"
+          else
+            gh release create "$TAG" --verify-tag --generate-notes --title "tidyRANN ${TAG#v}"
+          fi
