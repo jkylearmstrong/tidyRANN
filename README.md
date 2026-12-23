@@ -1,7 +1,7 @@
 
 <!-- README.md is generated from README.Rmd. Please edit that file -->
 
-# tidyRANN
+# tidyRANN <a href="https://jkylearmstrong.github.io/tidyRANN/"><img src="man/figures/logo.png" align="right" height="139" alt="tidyRANN website" /></a>
 
 <!-- badges: start -->
 
