@@ -17,6 +17,9 @@
 #' @param ties What to do when controls are tied for the last of the
 #'   `num_neighbors` places. The default, `"any"`, leaves the choice to
 #'   [RANN::nn2()]. See [nn2_neighbors()] for the other options.
+#' @param replace If `TRUE`, the default, a control can be matched to several
+#'   cases. If `FALSE`, each control is used at most once, with the closest
+#'   pairs matched first. See [nn2_neighbors()] for details.
 #' @param .debug If `TRUE`, start the [browser()] at the top of the function.
 #' @return A `tibble` with one row per match. `.case_id` and `.control_id` are
 #'   row numbers in `case` and `control`, `.match_number` ranks the matches of a
@@ -46,6 +49,7 @@ nn2_tibble <- function(
   features,
   ...,
   ties = c("any", "first", "all", "distinct", "error"),
+  replace = TRUE,
   .debug = FALSE
 ) {
   if (.debug) {
@@ -55,6 +59,7 @@ nn2_tibble <- function(
   check_data_frame(case, "case")
   check_data_frame(control, "control")
   ties <- rlang::arg_match(ties)
+  check_flag(replace, "replace")
   if (missing(features) || !is.character(features) || length(features) == 0) {
     cli::cli_abort(
       "{.arg features} must be a character vector of column names."
@@ -98,11 +103,12 @@ nn2_tibble <- function(
   if (n_cases == 0) {
     matches <- empty_neighbors()
   } else {
-    matches <- run_nn2(
+    matches <- find_matches(
       data = all_matrix[n_cases + seq_len(n_controls), , drop = FALSE],
       query = all_matrix[seq_len(n_cases), , drop = FALSE],
       k = as.integer(num_neighbors),
       ties = ties,
+      replace = replace,
       ...
     )
   }

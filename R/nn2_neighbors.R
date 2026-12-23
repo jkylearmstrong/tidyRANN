@@ -29,6 +29,18 @@
 #' count as tied if they are exactly equal, and with `eps > 0` some ties can be
 #' missed.
 #'
+#' @section Replacement:
+#' With `replace = FALSE`, each row of the searched table is matched at most
+#' once. The closest pair is matched first, then the next closest among the rows
+#' that are left, and so on. Every query gets its first neighbor before any gets
+#' a second. Exact ties go to the query that comes first, and then to the first
+#' row.
+#'
+#' This is greedy matching. It does not minimize the total distance, and a query
+#' can end up with a neighbor that is far away, or with none once the rows run
+#' out. Set `radius` to rule out poor matches. `ties` must be `"first"` or
+#' `"any"`, which then do the same.
+#'
 #' @param data A data frame of points to search in.
 #' @param query A data frame of points to find neighbors for. If `NULL`, the
 #'   default, the neighbors of each row of `data` are found within `data`.
@@ -46,6 +58,9 @@
 #' @param ties What to do when rows are tied for the last of the `k` places:
 #'   `"first"` (the default), `"all"`, `"distinct"`, `"error"` or `"any"`. See
 #'   the section on ties.
+#' @param replace If `TRUE`, the default, a row can be the neighbor of several
+#'   query rows. If `FALSE`, each row is used at most once. See the section on
+#'   replacement.
 #' @param exclude_self If `TRUE`, a row is not returned as its own neighbor.
 #'   This only applies when `query` is `NULL`.
 #' @param ... Other arguments passed to [RANN::nn2()]: `treetype`, `searchtype`
@@ -72,6 +87,7 @@ nn2_neighbors <- function(
   radius = NULL,
   scale = FALSE,
   ties = c("first", "all", "distinct", "error", "any"),
+  replace = TRUE,
   exclude_self = TRUE,
   ...
 ) {
@@ -95,6 +111,7 @@ nn2_neighbors <- function(
     radius = radius,
     scale = scale,
     ties = ties,
+    replace = replace,
     exclude_self = is.null(query) && exclude_self,
     ...
   )
@@ -110,11 +127,13 @@ search_neighbors <- function(
   radius,
   scale,
   ties,
+  replace,
   exclude_self = FALSE,
   ...,
   call = rlang::caller_env()
 ) {
   check_flag(scale, "scale", call)
+  check_flag(replace, "replace", call)
   if (!is.null(radius) && !(is_number(radius) && radius > 0)) {
     cli::cli_abort(
       "{.arg radius} must be a single positive number.",
@@ -155,7 +174,8 @@ search_neighbors <- function(
     query = features$query,
     k = k,
     ties = ties,
-    exclude_self = exclude_self,
+    replace = replace,
+    self = if (exclude_self) seq_len(n_data),
     call = call,
     ...
   )
@@ -163,7 +183,7 @@ search_neighbors <- function(
     args$searchtype <- "radius"
     args$radius <- radius
   }
-  out <- do.call(run_nn2, args)
+  out <- do.call(find_matches, args)
 
   if (
     !is.null(radius) &&

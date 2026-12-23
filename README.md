@@ -24,6 +24,7 @@ tibble with one row per match.
 | `nn2_neighbors()` | Finds neighbors between two data frames, or within one |
 | `nn2_join()` | Joins two data frames by nearest neighbor |
 | `nn2_fit()` | Sets up a search for `tidy()`, `augment()` and `glance()` |
+| `match_table()`, `autoplot()` | Show the matches as a table or a plot |
 | `nn2_tibble()` | Matches cases to their nearest controls |
 | `tidy_nn2()` | Turns the raw output of `RANN::nn2()` into a tibble |
 
@@ -116,6 +117,39 @@ glance(fit)
 #> 1   150          4     3     NA TRUE                  0.307                 1.39
 ```
 
+## See the matches
+
+`match_table()` puts each row next to its neighbors, and `autoplot()`
+draws them:
+
+``` r
+library(ggplot2)
+
+new <- data.frame(Sepal.Length = c(5, 6.2), Sepal.Width = c(3, 3.2))
+fit <- nn2_fit(iris, cols = starts_with("Sepal"), k = 5)
+
+match_table(fit, newdata = new)
+#> # A tibble: 10 × 11
+#>    .query_id .neighbor .data_id .distance Sepal.Length_query
+#>        <int>     <int>    <int>     <dbl>              <dbl>
+#>  1         1         1       26    0                     5  
+#>  2         1         2        2    0.1000                5  
+#>  3         1         3       10    0.141                 5  
+#>  4         1         4       35    0.141                 5  
+#>  5         1         5       13    0.200                 5  
+#>  6         2         1       57    0.141                 6.2
+#>  7         2         2      101    0.141                 6.2
+#>  8         2         3      149    0.200                 6.2
+#>  9         2         4       52    0.200                 6.2
+#> 10         2         5      116    0.200                 6.2
+#> # ℹ 6 more variables: Sepal.Length_neighbor <dbl>, Sepal.Width_query <dbl>,
+#> #   Sepal.Width_neighbor <dbl>, Petal.Length_neighbor <dbl>,
+#> #   Petal.Width_neighbor <dbl>, Species_neighbor <fct>
+autoplot(fit, newdata = new)
+```
+
+<img src="man/figures/README-plot-1.png" alt="Scatter plot of sepal length and width. Lines join two new flowers to their five nearest neighbors." width="100%" />
+
 ## Match cases to controls
 
 ``` r
@@ -138,7 +172,10 @@ nn2_tibble(cases, controls, num_neighbors = 3, features = c("age", "bmi"))
 #> 6        2             3       23855    0.0617 23855  60.9  30.1
 ```
 
-See `vignette("tidyRANN")` for more.
+Set `replace = FALSE` to use each control at most once.
+
+See `vignette("tidyRANN")` for more, and `vignette("choosing-settings")`
+for help with scaling, `k`, `radius`, ties and replacement.
 
 ## Code of conduct
 

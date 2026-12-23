@@ -6,6 +6,7 @@
 #'
 #' @inheritSection nn2_neighbors How distance is measured
 #' @inheritSection nn2_neighbors Ties
+#' @inheritSection nn2_neighbors Replacement
 #'
 #' @param x,y Data frames. Neighbors are found in `y` for every row of `x`.
 #' @param by A character vector of columns to measure distance on. Use a named
@@ -57,6 +58,7 @@ nn2_join <- function(
   type = c("inner", "left"),
   scale = FALSE,
   ties = c("first", "all", "distinct", "error", "any"),
+  replace = TRUE,
   suffix = c(".x", ".y"),
   ...
 ) {
@@ -101,6 +103,7 @@ nn2_join <- function(
     radius = radius,
     scale = scale,
     ties = ties,
+    replace = replace,
     ...
   )
 

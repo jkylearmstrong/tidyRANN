@@ -13,6 +13,10 @@ reference:
   contents:
   - nn2_fit
   - nn2_fit-methods
+- title: Inspect the matches
+  contents:
+  - match_table
+  - autoplot.nn2_fit
 - title: Work with RANN output
   contents:
   - tidy_nn2

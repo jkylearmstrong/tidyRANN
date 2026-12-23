@@ -11,6 +11,7 @@ nn2_tibble(
   features,
   ...,
   ties = c("any", "first", "all", "distinct", "error"),
+  replace = TRUE,
   .debug = FALSE
 )
 }
@@ -29,6 +30,10 @@ They must not contain missing values.}
 \item{ties}{What to do when controls are tied for the last of the
 \code{num_neighbors} places. The default, \code{"any"}, leaves the choice to
 \code{\link[RANN:nn2]{RANN::nn2()}}. See \code{\link[=nn2_neighbors]{nn2_neighbors()}} for the other options.}
+
+\item{replace}{If \code{TRUE}, the default, a control can be matched to several
+cases. If \code{FALSE}, each control is used at most once, with the closest
+pairs matched first. See \code{\link[=nn2_neighbors]{nn2_neighbors()}} for details.}
 
 \item{.debug}{If \code{TRUE}, start the \code{\link[=browser]{browser()}} at the top of the function.}
 }

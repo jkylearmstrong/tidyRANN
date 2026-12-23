@@ -10,6 +10,7 @@
 #'
 #' @inheritSection nn2_neighbors How distance is measured
 #' @inheritSection nn2_neighbors Ties
+#' @inheritSection nn2_neighbors Replacement
 #' @inheritParams nn2_neighbors
 #' @param exclude_self If `TRUE`, a row of `data` is not returned as its own
 #'   neighbor. This does not apply to searches with `newdata`.
@@ -29,11 +30,13 @@ nn2_fit <- function(
   radius = NULL,
   scale = FALSE,
   ties = c("first", "all", "distinct", "error", "any"),
+  replace = TRUE,
   exclude_self = TRUE,
   ...
 ) {
   check_data_frame(data, "data")
   check_flag(scale, "scale")
+  check_flag(replace, "replace")
   ties <- rlang::arg_match(ties)
   check_flag(exclude_self, "exclude_self")
   structure(
@@ -44,6 +47,7 @@ nn2_fit <- function(
       radius = radius,
       scale = scale,
       ties = ties,
+      replace = replace,
       exclude_self = exclude_self,
       args = list(...)
     ),
@@ -116,6 +120,7 @@ tidy.nn2_fit <- function(x, newdata = NULL, ...) {
     radius = x$radius,
     scale = x$scale,
     ties = x$ties,
+    replace = x$replace,
     exclude_self = x$exclude_self,
     !!!x$args
   ))

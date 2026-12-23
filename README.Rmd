@@ -34,6 +34,7 @@ and get back a tibble with one row per match.
 | `nn2_neighbors()` | Finds neighbors between two data frames, or within one |
 | `nn2_join()` | Joins two data frames by nearest neighbor |
 | `nn2_fit()` | Sets up a search for `tidy()`, `augment()` and `glance()` |
+| `match_table()`, `autoplot()` | Show the matches as a table or a plot |
 | `nn2_tibble()` | Matches cases to their nearest controls |
 | `tidy_nn2()` | Turns the raw output of `RANN::nn2()` into a tibble |
 
@@ -85,6 +86,20 @@ augment(fit)
 glance(fit)
 ```
 
+## See the matches
+
+`match_table()` puts each row next to its neighbors, and `autoplot()` draws them:
+
+```{r plot, fig.width = 6, fig.height = 3.6, dpi = 150, fig.alt = "Scatter plot of sepal length and width. Lines join two new flowers to their five nearest neighbors."}
+library(ggplot2)
+
+new <- data.frame(Sepal.Length = c(5, 6.2), Sepal.Width = c(3, 3.2))
+fit <- nn2_fit(iris, cols = starts_with("Sepal"), k = 5)
+
+match_table(fit, newdata = new)
+autoplot(fit, newdata = new)
+```
+
 ## Match cases to controls
 
 ```{r match}
@@ -98,7 +113,10 @@ controls <- data.frame(
 nn2_tibble(cases, controls, num_neighbors = 3, features = c("age", "bmi"))
 ```
 
-See `vignette("tidyRANN")` for more.
+Set `replace = FALSE` to use each control at most once.
+
+See `vignette("tidyRANN")` for more, and `vignette("choosing-settings")` for help
+with scaling, `k`, `radius`, ties and replacement.
 
 ## Code of conduct
 

@@ -26,8 +26,10 @@ Imports:
     rlang (>= 1.1.6),
     stats,
     tibble (>= 3.3.0),
-    tidyselect (>= 1.2.1)
+    tidyselect (>= 1.2.1),
+    utils
 Suggests: 
+    ggplot2 (>= 3.4.0),
     knitr,
     rmarkdown,
     testthat (>= 3.0.0),

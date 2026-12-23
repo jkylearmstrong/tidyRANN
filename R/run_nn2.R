@@ -1,11 +1,12 @@
 # Call `RANN::nn2()`, resolve ties as the user asked, and return a tibble like
-# `tidy_nn2()`. With `exclude_self`, `query` must be the same table as `data`.
+# `tidy_nn2()`. `self` gives the row of `data` that each query must not be
+# matched to, or `NA`.
 run_nn2 <- function(
   data,
   query,
   k,
   ties,
-  exclude_self = FALSE,
+  self = NULL,
   treetype = "kd",
   ...,
   call = rlang::caller_env()
@@ -30,20 +31,21 @@ run_nn2 <- function(
 
   if (ties == "any") {
     # One extra slot, because a point is normally its own nearest neighbor
-    out <- search(data, query, k + exclude_self)
-    if (exclude_self) {
-      out <- out[out$.data_id != out$.query_id, ]
+    n_search <- min(k + !is.null(self), nrow(data))
+    out <- search(data, query, n_search)
+    if (!is.null(self)) {
+      out <- out[!is_self(out, self), ]
       out$.neighbor <- sequence(rle(out$.query_id)$lengths)
       out <- out[out$.neighbor <= k, ]
     }
     return(out)
   }
 
-  found <- search_distinct(data, query, k, groups, ties, exclude_self, search)
+  found <- search_distinct(data, query, k, groups, ties, self, search)
   if (nrow(found) == 0) {
     return(empty_neighbors())
   }
-  out <- expand_groups(found, groups, k, ties, exclude_self)
+  out <- expand_groups(found, groups, k, ties, self)
   if (ties == "error" && any(out$.neighbor > k)) {
     n_tied <- length(unique(out$.query_id[out$.neighbor > k]))
     cli::cli_abort(
@@ -87,13 +89,13 @@ search_distinct <- function(
   k,
   groups,
   ties,
-  exclude_self,
+  self,
   search
 ) {
   distinct <- data[groups$rows[groups$start], , drop = FALSE]
   n_distinct <- nrow(distinct)
   # One slot more than needed, to see if there is a tie for the last place
-  n_search <- min(k + exclude_self + 1, n_distinct)
+  n_search <- min(k + !is.null(self) + 1, n_distinct)
   todo <- seq_len(nrow(query))
   results <- list()
 
@@ -110,8 +112,8 @@ search_distinct <- function(
 
     # Neighbors that each group supplies
     size <- groups$size[found$.data_id]
-    if (exclude_self) {
-      size <- size - (groups$id[found$.query_id] == found$.data_id)
+    if (!is.null(self)) {
+      size <- size - is_self(found, groups$id[self])
     }
     if (ties == "distinct") {
       size <- pmin(size, 1)
@@ -142,13 +144,13 @@ search_distinct <- function(
 }
 
 # Replace matches to groups by matches to their rows, with ties in row order
-expand_groups <- function(found, groups, k, ties, exclude_self) {
+expand_groups <- function(found, groups, k, ties, self) {
   size <- groups$size[found$.data_id]
   if (ties == "distinct") {
-    size <- pmin(size, 1 + exclude_self)
+    size <- pmin(size, 1 + !is.null(self))
   } else if (ties == "first") {
     # Later rows of a large group can never be among the first k
-    size <- pmin(size, k - found$before + exclude_self)
+    size <- pmin(size, k - found$before + !is.null(self))
   }
 
   match_id <- rep(seq_along(size), size)
@@ -158,8 +160,8 @@ expand_groups <- function(found, groups, k, ties, exclude_self) {
     .data_id = groups$rows[position],
     .distance = found$.distance[match_id]
   )
-  if (exclude_self) {
-    is_other <- out$.data_id != out$.query_id
+  if (!is.null(self)) {
+    is_other <- !is_self(out, self)
     out <- out[is_other, ]
     match_id <- match_id[is_other]
   }
@@ -173,4 +175,9 @@ expand_groups <- function(found, groups, k, ties, exclude_self) {
     .neighbor = sequence(rle(out$.query_id)$lengths),
     .after = ".query_id"
   )
+}
+
+is_self <- function(matches, self) {
+  matches$.data_id == self[matches$.query_id] &
+    !is.na(self[matches$.query_id])
 }

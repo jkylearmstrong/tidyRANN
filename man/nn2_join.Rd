@@ -13,6 +13,7 @@ nn2_join(
   type = c("inner", "left"),
   scale = FALSE,
   ties = c("first", "all", "distinct", "error", "any"),
+  replace = TRUE,
   suffix = c(".x", ".y"),
   ...
 )
@@ -38,6 +39,10 @@ standard deviation it has in \code{y}.}
 \item{ties}{What to do when rows are tied for the last of the \code{k} places:
 \code{"first"} (the default), \code{"all"}, \code{"distinct"}, \code{"error"} or \code{"any"}. See
 the section on ties.}
+
+\item{replace}{If \code{TRUE}, the default, a row can be the neighbor of several
+query rows. If \code{FALSE}, each row is used at most once. See the section on
+replacement.}
 
 \item{suffix}{Suffixes that tell apart columns that appear in both tables.}
 
@@ -88,6 +93,20 @@ the tied rows you get is arbitrary.
 Tied neighbors are ranked in row order, except with \code{"any"}. Distances only
 count as tied if they are exactly equal, and with \code{eps > 0} some ties can be
 missed.
+}
+
+\section{Replacement}{
+
+With \code{replace = FALSE}, each row of the searched table is matched at most
+once. The closest pair is matched first, then the next closest among the rows
+that are left, and so on. Every query gets its first neighbor before any gets
+a second. Exact ties go to the query that comes first, and then to the first
+row.
+
+This is greedy matching. It does not minimize the total distance, and a query
+can end up with a neighbor that is far away, or with none once the rows run
+out. Set \code{radius} to rule out poor matches. \code{ties} must be \code{"first"} or
+\code{"any"}, which then do the same.
 }
 
 \examples{
