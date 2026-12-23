@@ -5,7 +5,7 @@
 \alias{tidy.nn2_fit}
 \alias{augment.nn2_fit}
 \alias{glance.nn2_fit}
-\title{Tidy, augment or glance at a nearest neighbour search}
+\title{Tidy, augment or glance at a nearest neighbor search}
 \usage{
 \method{tidy}{nn2_fit}(x, newdata = NULL, ...)
 
@@ -16,8 +16,8 @@
 \arguments{
 \item{x}{An object created by \code{\link[=nn2_fit]{nn2_fit()}}.}
 
-\item{newdata}{A data frame of points to find neighbours for. If \code{NULL}, the
-default, the neighbours of each row of the stored table are found within
+\item{newdata}{A data frame of points to find neighbors for. If \code{NULL}, the
+default, the neighbors of each row of the stored table are found within
 that table.}
 
 \item{...}{Not used.}
@@ -31,24 +31,24 @@ A tibble.
 \code{augment()} has every row and column of \code{newdata}, or of the stored table,
 and:
 \itemize{
-\item \code{.n_neighbors}: number of neighbours found. In a radius search this can be
+\item \code{.n_neighbors}: number of neighbors found. In a radius search this can be
 0, and the columns below are then \code{NA}.
-\item \code{.nearest_id}: row number of the nearest neighbour in the stored table.
-\item \code{.nearest_distance}: distance to the nearest neighbour.
-\item \code{.mean_distance}: mean distance to the neighbours found.
+\item \code{.nearest_id}: row number of the nearest neighbor in the stored table.
+\item \code{.nearest_distance}: distance to the nearest neighbor.
+\item \code{.mean_distance}: mean distance to the neighbors found.
 }
 
 \code{glance()} has the columns \code{nobs}, \code{n_features}, \code{k}, \code{radius} (\code{NA} if not
 set), \code{scale}, \code{mean_nearest_distance} and \code{max_nearest_distance}. The last
-two summarise the distance from each row of the stored table to its nearest
-neighbour, leaving out rows without one.
+two summarize the distance from each row of the stored table to its nearest
+neighbor, leaving out rows without one.
 }
 \description{
 These methods follow the conventions of the broom package:
 \itemize{
 \item \code{tidy()} returns one row per match.
-\item \code{augment()} returns the original rows, with columns that summarise the
-neighbours of each.
+\item \code{augment()} returns the original rows, with columns that summarize the
+neighbors of each.
 \item \code{glance()} returns a single row that describes the whole search.
 }
 }

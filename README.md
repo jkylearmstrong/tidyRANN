@@ -9,17 +9,20 @@
 experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
 [![CRAN
 status](https://www.r-pkg.org/badges/version/tidyRANN)](https://CRAN.R-project.org/package=tidyRANN)
+[![R-CMD-check](https://github.com/jkylearmstrong/tidyRANN/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/jkylearmstrong/tidyRANN/actions/workflows/R-CMD-check.yaml)
+[![Codecov test
+coverage](https://codecov.io/gh/jkylearmstrong/tidyRANN/graph/badge.svg)](https://app.codecov.io/gh/jkylearmstrong/tidyRANN)
 <!-- badges: end -->
 
 tidyRANN provides tidy wrappers for
-[RANN](https://cran.r-project.org/package=RANN), a fast nearest
-neighbour search built on the ANN library. You pass in data frames and
-get back a tibble with one row per match.
+[RANN](https://cran.r-project.org/package=RANN), a fast nearest neighbor
+search built on the ANN library. You pass in data frames and get back a
+tibble with one row per match.
 
 | Function | What it does |
 |----|----|
-| `nn2_neighbors()` | Finds neighbours between two data frames, or within one |
-| `nn2_join()` | Joins two data frames by nearest neighbour |
+| `nn2_neighbors()` | Finds neighbors between two data frames, or within one |
+| `nn2_join()` | Joins two data frames by nearest neighbor |
 | `nn2_fit()` | Sets up a search for `tidy()`, `augment()` and `glance()` |
 | `nn2_tibble()` | Matches cases to their nearest controls |
 | `tidy_nn2()` | Turns the raw output of `RANN::nn2()` into a tibble |
@@ -33,7 +36,7 @@ You can install the development version of tidyRANN from GitHub:
 pak::pak("jkylearmstrong/tidyRANN")
 ```
 
-## Find neighbours
+## Find neighbors
 
 Find the three flowers most similar to each flower in `iris`:
 
@@ -58,10 +61,10 @@ nn2_neighbors(iris, cols = -Species, k = 3)
 ```
 
 `.query_id` and `.data_id` are row numbers. Set `scale = TRUE` to
-standardise the columns first, or `radius` to limit how far away a
-neighbour can be.
+standardize the columns first, or `radius` to limit how far away a
+neighbor can be.
 
-## Join by nearest neighbour
+## Join by nearest neighbor
 
 `nn2_join()` works like a dplyr join, except that rows match when they
 are close rather than equal:
@@ -135,3 +138,10 @@ nn2_tibble(cases, controls, num_neighbors = 3, features = c("age", "bmi"))
 ```
 
 See `vignette("tidyRANN")` for more.
+
+## Code of conduct
+
+Please note that the tidyRANN project is released with a [Contributor
+Code of
+Conduct](https://github.com/jkylearmstrong/tidyRANN/blob/main/.github/CODE_OF_CONDUCT.md).
+By contributing to this project, you agree to abide by its terms.

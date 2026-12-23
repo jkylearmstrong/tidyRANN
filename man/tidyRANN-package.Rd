@@ -4,13 +4,14 @@
 \name{tidyRANN-package}
 \alias{tidyRANN}
 \alias{tidyRANN-package}
-\title{tidyRANN: Tidy Nearest Neighbour Search with 'RANN'}
+\title{tidyRANN: Tidy Nearest Neighbor Search with 'RANN'}
 \description{
-Tidy wrappers for the fast nearest neighbour search in the 'RANN' package. Search data frames directly, get the neighbours back as a tibble with one row per match, and join two data frames by nearest neighbour. Methods for tidy(), augment() and glance() follow the conventions of the 'broom' package. Supports exact, approximate and fixed radius searches, optional standardisation, and categorical features.
+Tidy wrappers for the fast nearest neighbor search in the 'RANN' package. Search data frames directly, get the neighbors back as a tibble with one row per match, and join two data frames by nearest neighbor. Methods for tidy(), augment() and glance() follow the conventions of the 'broom' package. Supports exact, approximate and fixed radius searches, optional standardization, and categorical features.
 }
 \seealso{
 Useful links:
 \itemize{
+  \item \url{https://jkylearmstrong.github.io/tidyRANN/}
   \item \url{https://github.com/jkylearmstrong/tidyRANN}
   \item Report bugs at \url{https://github.com/jkylearmstrong/tidyRANN/issues}
 }

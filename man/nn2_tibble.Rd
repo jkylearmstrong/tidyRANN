@@ -21,9 +21,9 @@ They must not contain missing values.}
 \item{.debug}{If \code{TRUE}, start the \code{\link[=browser]{browser()}} at the top of the function.}
 }
 \value{
-A \code{tibble} with one row per match. \code{.case_id} and \code{.control_id} are row
-numbers in \code{case} and \code{control}, \code{.match_number} ranks the matches of a case
-from the nearest, and \code{.distance} is the distance between the two. The
+A \code{tibble} with one row per match. \code{.case_id} and \code{.control_id} are
+row numbers in \code{case} and \code{control}, \code{.match_number} ranks the matches of a
+case from the nearest, and \code{.distance} is the distance between the two. The
 columns of \code{control} follow. In a radius search, a case has only as many
 rows as there are controls within the radius.
 }
@@ -32,10 +32,10 @@ For each row of \code{case}, find the rows of \code{control} that are closest to
 using \code{\link[RANN:nn2]{RANN::nn2()}}.
 }
 \details{
-Factor and character features are expanded with \code{\link[stats:model.matrix]{stats::model.matrix()}}, so two
-different levels are 1 apart if one of them is the reference level, and
+Factor and character features are expanded with \code{\link[stats:model.matrix]{stats::model.matrix()}}, so
+two different levels are 1 apart if one of them is the reference level, and
 \code{sqrt(2)} apart otherwise. \code{\link[=nn2_join]{nn2_join()}} treats all levels alike. It also
-returns the columns of \code{case}, and can standardise the features.
+returns the columns of \code{case}, and can standardize the features.
 }
 \examples{
 set.seed(1)
@@ -46,5 +46,10 @@ control_data <- data.frame(
   bmi = rnorm(1000, 26, 4)
 )
 
-nn2_tibble(case_data, control_data, num_neighbors = 3, features = c("age", "bmi"))
+nn2_tibble(
+  case_data,
+  control_data,
+  num_neighbors = 3,
+  features = c("age", "bmi")
+)
 }

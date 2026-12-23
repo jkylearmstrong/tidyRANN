@@ -1,21 +1,24 @@
 Package: tidyRANN
-Title: Tidy Nearest Neighbour Search with 'RANN'
+Title: Tidy Nearest Neighbor Search with 'RANN'
 Version: 0.0.1.9000
 Authors@R: 
     person("J Kyle", "Armstrong", , "j.kyle.armstrong@gmail.com", role = c("aut", "cre"),
            comment = c(ORCID = "0000-0002-4269-0121"))
-Description: Tidy wrappers for the fast nearest neighbour search in the
-    'RANN' package. Search data frames directly, get the neighbours back as
+Description: Tidy wrappers for the fast nearest neighbor search in the
+    'RANN' package. Search data frames directly, get the neighbors back as
     a tibble with one row per match, and join two data frames by nearest
-    neighbour. Methods for tidy(), augment() and glance() follow the
-    conventions of the 'broom' package. Supports exact, approximate and fixed radius searches,
-    optional standardisation, and categorical features.
+    neighbor. Methods for tidy(), augment() and glance() follow the
+    conventions of the 'broom' package. Supports exact, approximate and
+    fixed radius searches, optional standardization, and categorical
+    features.
 License: MIT + file LICENSE
-URL: https://github.com/jkylearmstrong/tidyRANN
+URL: https://jkylearmstrong.github.io/tidyRANN/,
+    https://github.com/jkylearmstrong/tidyRANN
 BugReports: https://github.com/jkylearmstrong/tidyRANN/issues
 Depends: 
-    R (>= 4.5)
+    R (>= 4.1)
 Imports: 
+    cli (>= 3.6.0),
     dplyr (>= 1.1.4),
     generics (>= 0.1.3),
     magrittr (>= 2.0.3),
@@ -33,5 +36,6 @@ VignetteBuilder:
     knitr
 Config/testthat/edition: 3
 Encoding: UTF-8
+Language: en-US
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3

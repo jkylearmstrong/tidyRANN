@@ -11,22 +11,22 @@ tidy_nn2(x)
 \code{nn.dists}.}
 }
 \value{
-A tibble, ordered by query and then by neighbour, with columns:
+A tibble, ordered by query and then by neighbor, with columns:
 \itemize{
 \item \code{.query_id}: row number in the \code{query} table.
-\item \code{.neighbor}: rank of the neighbour, where 1 is the nearest.
+\item \code{.neighbor}: rank of the neighbor, where 1 is the nearest.
 \item \code{.data_id}: row number in the \code{data} table.
 \item \code{.distance}: Euclidean distance between the two points.
 }
 }
 \description{
 \code{\link[RANN:nn2]{RANN::nn2()}} returns a list of two matrices, with one row per query point
-and one column per neighbour. \code{tidy_nn2()} reshapes them into a single long
-tibble with one row per query-neighbour pair.
+and one column per neighbor. \code{tidy_nn2()} reshapes them into a single long
+tibble with one row per query-neighbor pair.
 }
 \details{
 In a radius search, \code{RANN::nn2()} pads the slots it could not fill with index
-\code{0} and a very large distance. These are not neighbours, so they are dropped.
+\code{0} and a very large distance. These are not neighbors, so they are dropped.
 }
 \examples{
 x <- as.matrix(iris[1:4])

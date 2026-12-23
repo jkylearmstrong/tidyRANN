@@ -2,7 +2,7 @@
 % Please edit documentation in R/nn2_fit.R
 \name{nn2_fit}
 \alias{nn2_fit}
-\title{Set up a nearest neighbour search for use with broom-style verbs}
+\title{Set up a nearest neighbor search for use with broom-style verbs}
 \usage{
 nn2_fit(
   data,
@@ -21,20 +21,20 @@ nn2_fit(
 measure distance on. They must also exist in \code{query}. Defaults to all
 columns.}
 
-\item{k}{Maximum number of neighbours to find for each query row. Defaults to
+\item{k}{Maximum number of neighbors to find for each query row. Defaults to
 10, or to every available row if there are fewer.}
 
-\item{radius}{If supplied, only return neighbours within this distance. At
+\item{radius}{If supplied, only return neighbors within this distance. At
 most \code{k} are returned for each query row, so a query row can have fewer
 than \code{k} matches, or none. With \code{scale = TRUE}, the radius is in
-standardised units.}
+standardized units.}
 
-\item{scale}{If \code{TRUE}, standardise each numeric column by the mean and
+\item{scale}{If \code{TRUE}, standardize each numeric column by the mean and
 standard deviation it has in \code{data}. Factor and character columns are left
 alone.}
 
 \item{exclude_self}{If \code{TRUE}, a row of \code{data} is not returned as its own
-neighbour. This does not apply to searches with \code{newdata}.}
+neighbor. This does not apply to searches with \code{newdata}.}
 
 \item{...}{Other arguments passed to \code{\link[RANN:nn2]{RANN::nn2()}}: \code{treetype}, \code{searchtype}
 and \code{eps}. \code{treetype = "bd"} is an error if the points searched contain

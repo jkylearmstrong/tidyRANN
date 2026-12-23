@@ -2,7 +2,7 @@
 % Please edit documentation in R/nn2_neighbors.R
 \name{nn2_neighbors}
 \alias{nn2_neighbors}
-\title{Find nearest neighbours between data frames}
+\title{Find nearest neighbors between data frames}
 \usage{
 nn2_neighbors(
   data,
@@ -18,26 +18,26 @@ nn2_neighbors(
 \arguments{
 \item{data}{A data frame of points to search in.}
 
-\item{query}{A data frame of points to find neighbours for. If \code{NULL}, the
-default, the neighbours of each row of \code{data} are found within \code{data}.}
+\item{query}{A data frame of points to find neighbors for. If \code{NULL}, the
+default, the neighbors of each row of \code{data} are found within \code{data}.}
 
 \item{cols}{<\code{\link[dplyr:dplyr_tidy_select]{tidy-select}}> Columns of \code{data} to
 measure distance on. They must also exist in \code{query}. Defaults to all
 columns.}
 
-\item{k}{Maximum number of neighbours to find for each query row. Defaults to
+\item{k}{Maximum number of neighbors to find for each query row. Defaults to
 10, or to every available row if there are fewer.}
 
-\item{radius}{If supplied, only return neighbours within this distance. At
+\item{radius}{If supplied, only return neighbors within this distance. At
 most \code{k} are returned for each query row, so a query row can have fewer
 than \code{k} matches, or none. With \code{scale = TRUE}, the radius is in
-standardised units.}
+standardized units.}
 
-\item{scale}{If \code{TRUE}, standardise each numeric column by the mean and
+\item{scale}{If \code{TRUE}, standardize each numeric column by the mean and
 standard deviation it has in \code{data}. Factor and character columns are left
 alone.}
 
-\item{exclude_self}{If \code{TRUE}, a row is not returned as its own neighbour.
+\item{exclude_self}{If \code{TRUE}, a row is not returned as its own neighbor.
 This only applies when \code{query} is \code{NULL}.}
 
 \item{...}{Other arguments passed to \code{\link[RANN:nn2]{RANN::nn2()}}: \code{treetype}, \code{searchtype}
@@ -51,7 +51,7 @@ A tibble with columns \code{.query_id}, \code{.neighbor}, \code{.data_id} and
 \description{
 For every row of \code{query}, find the nearest rows of \code{data} using
 \code{\link[RANN:nn2]{RANN::nn2()}}, and return the matches as a tibble with one row per
-query-neighbour pair.
+query-neighbor pair.
 }
 \section{How distance is measured}{
 
@@ -62,10 +62,10 @@ agree, and 1 when they differ. Missing and infinite values are an error.
 }
 
 \examples{
-# Neighbours of each flower among the other flowers
+# Neighbors of each flower among the other flowers
 nn2_neighbors(iris, cols = -Species, k = 3)
 
-# Neighbours of new points
+# Neighbors of new points
 new <- data.frame(Sepal.Length = c(5, 6), Sepal.Width = c(3, 3))
 nn2_neighbors(iris, new, cols = starts_with("Sepal"), k = 2)
 

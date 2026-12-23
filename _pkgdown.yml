@@ -1,4 +1,18 @@
-url: ~
+url: https://jkylearmstrong.github.io/tidyRANN/
+
 template:
   bootstrap: 5
 
+reference:
+- title: Find neighbors
+  contents:
+  - nn2_neighbors
+  - nn2_join
+  - nn2_tibble
+- title: Broom verbs
+  contents:
+  - nn2_fit
+  - nn2_fit-methods
+- title: Work with RANN output
+  contents:
+  - tidy_nn2

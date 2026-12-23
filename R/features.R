@@ -1,10 +1,21 @@
 # Convert two lists of columns, paired by position, into numeric matrices that
 # RANN can search. Numeric and logical columns are used as they are. Factor and
-# character columns get one indicator per level, scaled so that any two different
-# levels are exactly 1 apart.
-feature_matrices <- function(data, query, scale = FALSE, call = rlang::caller_env()) {
+# character columns get one indicator per level, scaled so that any two
+# different levels are exactly 1 apart.
+feature_matrices <- function(
+  data,
+  query,
+  scale = FALSE,
+  call = rlang::caller_env()
+) {
   parts <- lapply(seq_along(data), function(i) {
-    feature_columns(data[[i]], query[[i]], names(data)[i], scale = scale, call = call)
+    feature_columns(
+      data[[i]],
+      query[[i]],
+      names(data)[i],
+      scale = scale,
+      call = call
+    )
   })
   list(
     data = do.call(cbind, lapply(parts, `[[`, "data")),
@@ -17,15 +28,15 @@ feature_columns <- function(data, query, name, scale, call) {
   query_type <- feature_type(query)
 
   if (is.na(data_type) || is.na(query_type)) {
-    rlang::abort(
-      sprintf("Column `%s` must be numeric, logical, factor or character.", name),
+    cli::cli_abort(
+      "Column {.var {name}} must be numeric, logical, factor or character.",
       call = call
     )
   }
   if (data_type != query_type) {
-    rlang::abort(
-      sprintf("Column `%s` is %s in one table and %s in the other.",
-              name, data_type, query_type),
+    cli::cli_abort(
+      "Column {.var {name}} is {data_type} in one table and {query_type} in the
+      other.",
       call = call
     )
   }
@@ -47,7 +58,9 @@ feature_columns <- function(data, query, name, scale, call) {
     center <- mean(data)
     spread <- stats::sd(data)
     # A constant column has no spread to scale by
-    if (is.na(spread) || spread == 0) spread <- 1
+    if (is.na(spread) || spread == 0) {
+      spread <- 1
+    }
     data <- (data - center) / spread
     query <- (query - center) / spread
   }
@@ -68,10 +81,10 @@ feature_type <- function(x) {
 
 check_no_missing <- function(data_ok, query_ok, name, call) {
   if (!all(data_ok) || !all(query_ok)) {
-    rlang::abort(
+    cli::cli_abort(
       c(
-        sprintf("Column `%s` contains missing or infinite values.", name),
-        i = "Remove or impute them before searching for neighbours."
+        "Column {.var {name}} contains missing or infinite values.",
+        i = "Remove or impute them before searching for neighbors."
       ),
       call = call
     )
