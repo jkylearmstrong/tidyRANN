@@ -1,0 +1,189 @@
+---
+title: "Example: a matched case-control study"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Example: a matched case-control study}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+has_survival <- requireNamespace("survival", quietly = TRUE)
+```
+
+```{r setup, message = FALSE}
+library(tidyRANN)
+library(dplyr)
+```
+
+Does missing doses of a medicine raise the risk of being admitted to hospital?
+This example answers that with a matched case-control study: each admitted
+patient (a case) is compared with similar patients who were not admitted (the
+controls).
+
+`admissions` has 5,000 simulated patients. The data come from the
+[pslongSim](https://github.com/jkylearmstrong/pslongSim) package, but are
+included here, so you don't need to install it. Because they are simulated, the
+right answer is known: among similar patients, missing doses **doubles** the odds
+of admission.
+
+```{r}
+admissions
+```
+
+## Why match?
+
+Patients who missed doses were admitted much more often:
+
+```{r}
+crude <- table(
+  missed_doses = admissions$missed_doses,
+  admitted = admissions$admitted
+)
+crude
+
+# Odds ratio
+crude["TRUE", "TRUE"] * crude["FALSE", "FALSE"] /
+  (crude["TRUE", "FALSE"] * crude["FALSE", "TRUE"])
+```
+
+That odds ratio is well above 2. The two groups differ in other ways too:
+patients who miss doses are older, more often men, and have a higher biomarker,
+and all of these raise the risk of admission by themselves.
+
+```{r}
+admissions |>
+  summarise(
+    age = mean(age),
+    male = mean(sex == "Male"),
+    biomarker = mean(biomarker),
+    .by = missed_doses
+  )
+```
+
+## Match the cases to controls
+
+Split the patients, and look for up to four controls for each case, matched on
+age, sex and biomarker:
+
+```{r}
+cases <- filter(admissions, admitted)
+controls <- filter(admissions, !admitted)
+
+fit <- nn2_fit(
+  controls,
+  cols = c(age, sex, biomarker),
+  k = 4,
+  scale = TRUE,
+  radius = 0.25,
+  replace = FALSE
+)
+matches <- tidy(fit, newdata = cases)
+matches
+```
+
+* `scale = TRUE` puts age and the biomarker on the same footing.
+* `radius = 0.25` rules out controls that are more than a quarter of a standard
+  deviation away. It also makes the match on sex exact, because a different sex
+  adds 1 to the squared distance.
+* `replace = FALSE` uses each control at most once.
+* `missed_doses` is left out on purpose. It is what we want to compare, so it must
+  not influence which controls are chosen.
+
+Look at a few matches side by side:
+
+```{r}
+match_table(fit, newdata = cases) |>
+  select(.query_id, .distance, starts_with(c("age", "sex", "biomarker"))) |>
+  head(8)
+```
+
+## Check the matches
+
+Not every case finds four controls that are close enough:
+
+```{r}
+matched_cases <- augment(fit, newdata = cases)
+count(matched_cases, .n_neighbors)
+```
+
+The cases without any control drop out of the study, so check who they are. The
+result does not apply to patients like them:
+
+```{r}
+matched_cases |>
+  mutate(matched = .n_neighbors > 0) |>
+  summarise(
+    n = n(),
+    age = mean(age),
+    male = mean(sex == "Male"),
+    biomarker = mean(biomarker),
+    .by = matched
+  )
+```
+
+Next, put the matched patients in one table. Each case and its controls form a
+set:
+
+```{r}
+study <- bind_rows(
+  cases |> mutate(set = row_number()),
+  controls[matches$.data_id, ] |> mutate(set = matches$.query_id)
+) |>
+  # Leave out cases without a control
+  filter(set %in% matches$.query_id)
+```
+
+The standardized mean difference shows how far apart cases and controls are, in
+standard deviations. Values below 0.1 are usually taken as good balance. Sets
+differ in size, so controls are weighted to count as one patient per set:
+
+```{r}
+compared <- function(data) {
+  cbind(
+    age = data$age,
+    male = data$sex == "Male",
+    biomarker = data$biomarker
+  )
+}
+# The same spread is used before and after matching
+spread <- apply(compared(admissions), 2, sd)
+
+smd <- function(data, weight = rep(1, nrow(data))) {
+  x <- compared(data)
+  case <- data$admitted
+  case_mean <- colMeans(x[case, ])
+  control_mean <- apply(x[!case, ], 2, weighted.mean, w = weight[!case])
+  (case_mean - control_mean) / spread
+}
+
+study <- add_count(study, set, admitted, name = "n_same")
+round(rbind(before = smd(admissions), after = smd(study, 1 / study$n_same)), 3)
+```
+
+## Estimate the effect
+
+The analysis has to respect the matching, so patients are only compared within
+their own set. Conditional logistic regression does that:
+
+```{r, eval = has_survival}
+library(survival)
+
+model <- clogit(admitted ~ missed_doses + strata(set), data = study)
+exp(cbind(odds_ratio = coef(model), confint(model)))
+```
+
+The estimate is now close to 2, the value used to simulate the data.
+
+## Before you use this on real data
+
+* Matching only removes differences in the columns you match on. Here they are
+  all there is, but real patients differ in ways that were not measured.
+* Match on things that come before the exposure. Matching on something the
+  exposure changes can hide part of its effect.
+* These controls are patients who were never admitted. If patients are followed
+  over time, it is often better to choose each case's controls among those still
+  at risk when the case was admitted.
+* The analysis does not adjust for the small differences that remain in a set.
+  You can add the matching variables to the model to do so.
