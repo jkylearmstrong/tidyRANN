@@ -4,7 +4,15 @@
 \alias{nn2_tibble}
 \title{Match cases to their nearest controls}
 \usage{
-nn2_tibble(case, control, num_neighbors, features, ..., .debug = FALSE)
+nn2_tibble(
+  case,
+  control,
+  num_neighbors,
+  features,
+  ...,
+  ties = c("any", "first", "all", "distinct", "error"),
+  .debug = FALSE
+)
 }
 \arguments{
 \item{case}{A data frame containing the case data.}
@@ -17,6 +25,10 @@ nn2_tibble(case, control, num_neighbors, features, ..., .debug = FALSE)
 They must not contain missing values.}
 
 \item{...}{Additional arguments to be passed to the \code{\link[RANN:nn2]{RANN::nn2()}} function.}
+
+\item{ties}{What to do when controls are tied for the last of the
+\code{num_neighbors} places. The default, \code{"any"}, leaves the choice to
+\code{\link[RANN:nn2]{RANN::nn2()}}. See \code{\link[=nn2_neighbors]{nn2_neighbors()}} for the other options.}
 
 \item{.debug}{If \code{TRUE}, start the \code{\link[=browser]{browser()}} at the top of the function.}
 }

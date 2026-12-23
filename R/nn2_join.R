@@ -5,12 +5,13 @@
 #' nearest rows of `y`.
 #'
 #' @inheritSection nn2_neighbors How distance is measured
+#' @inheritSection nn2_neighbors Ties
 #'
 #' @param x,y Data frames. Neighbors are found in `y` for every row of `x`.
 #' @param by A character vector of columns to measure distance on. Use a named
 #'   vector when the names differ, so `by = c("a" = "b")` compares `x$a` with
 #'   `y$b`.
-#' @param k Maximum number of neighbors to find for each row of `x`.
+#' @param k Number of neighbors to find for each row of `x`.
 #' @param radius If supplied, only match rows of `y` within this distance.
 #' @param type With `"inner"`, the default, rows of `x` that have no neighbor
 #'   within `radius` are dropped. With `"left"` they are kept, with `NA` in the
@@ -55,12 +56,14 @@ nn2_join <- function(
   radius = NULL,
   type = c("inner", "left"),
   scale = FALSE,
+  ties = c("first", "all", "distinct", "error", "any"),
   suffix = c(".x", ".y"),
   ...
 ) {
   check_data_frame(x, "x")
   check_data_frame(y, "y")
   type <- rlang::arg_match(type)
+  ties <- rlang::arg_match(ties)
   if (missing(by) || !is.character(by) || length(by) == 0 || anyNA(by)) {
     cli::cli_abort("{.arg by} must be a character vector of column names.")
   }
@@ -97,6 +100,7 @@ nn2_join <- function(
     k = k,
     radius = radius,
     scale = scale,
+    ties = ties,
     ...
   )
 

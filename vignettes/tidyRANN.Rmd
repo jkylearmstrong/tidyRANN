@@ -87,6 +87,27 @@ nn2_join(
 )
 ```
 
+## Duplicates and ties
+
+Rows can be equally far from a query, most often because they are identical.
+`ties` says what to do when they do not all fit within `k`:
+
+```{r}
+stock <- data.frame(item = c("a", "b", "c", "d", "e"), size = c(4, 4, 4, 6, 9))
+wanted <- data.frame(size = 4)
+
+# The default keeps the first ones in the table
+nn2_join(wanted, stock, by = "size", k = 2)
+
+# Keep every row that is tied for the last place
+nn2_join(wanted, stock, by = "size", k = 2, ties = "all")
+
+# Count identical rows as one neighbor
+nn2_join(wanted, stock, by = "size", k = 2, ties = "distinct")
+```
+
+`ties = "error"` stops instead, and `ties = "any"` leaves the choice to RANN.
+
 ## Broom verbs
 
 If you are used to broom, set up the search with `nn2_fit()` first. `augment()`

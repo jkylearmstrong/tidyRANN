@@ -61,8 +61,9 @@ nn2_neighbors(iris, cols = -Species, k = 3)
 ```
 
 `.query_id` and `.data_id` are row numbers. Set `scale = TRUE` to
-standardize the columns first, or `radius` to limit how far away a
-neighbor can be.
+standardize the columns first, `radius` to limit how far away a neighbor
+can be, or `ties` to choose what happens to duplicated rows and other
+ties.
 
 ## Join by nearest neighbor
 

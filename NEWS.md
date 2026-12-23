@@ -9,17 +9,21 @@
 * `nn2_fit()` stores a table and the settings of a search, with broom-style
   `tidy()`, `augment()` and `glance()` methods.
 * `tidy_nn2()` turns the raw output of `RANN::nn2()` into a tibble.
+* The search functions take a `ties` argument that says what to do with
+  duplicated rows and other ties: `"first"` (the default), `"all"`, `"distinct"`, `"error"` or
+  `"any"`.
 
 ## Changes to `nn2_tibble()`
 
+* New `ties` argument. The default is `"any"`, so results stay as they were.
 * A radius search (`searchtype = "radius"`) no longer returns rows with
   `.control_id = 0` and a distance of about 1.3e154 for unfilled slots.
 * An empty `case` now gives an empty result instead of matches for cases that do
   not exist.
 * Missing values in `features` now give a clear error instead of "subscript out
   of bounds".
-* `treetype = "bd"` now gives an error when `control` has duplicated points,
-  because `RANN::nn2()` crashes R in that case.
+* `treetype = "bd"` no longer ends the R session when `control` has duplicated
+  points.
 * A grouped `control` is now ungrouped first. Its rows used to be numbered within
   each group, which returned the wrong controls.
 

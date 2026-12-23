@@ -136,31 +136,3 @@ test_that("an empty query gives an empty result of the same shape", {
   empty <- nn2_neighbors(data, data[0, , drop = FALSE], k = 1)
   expect_identical(empty, nn2_neighbors(data, data, k = 1)[0, ])
 })
-
-test_that("a bd tree on duplicated points is an error, not a crash", {
-  data <- data.frame(x = c(1, 1, 2))
-  for (treetype in c("bd", "b")) {
-    expect_error(
-      nn2_neighbors(data, k = 1, treetype = treetype),
-      "duplicated points"
-    )
-    expect_error(
-      nn2_tibble(data, data, 1, "x", treetype = treetype),
-      "duplicated points"
-    )
-  }
-  expect_error(
-    nn2_join(data, data, by = "x", treetype = "bd"),
-    "duplicated points"
-  )
-  # Duplicates in the query alone are safe
-  expect_equal(
-    nn2_neighbors(
-      data[2:3, , drop = FALSE],
-      data,
-      k = 1,
-      treetype = "bd"
-    )$.data_id,
-    c(1L, 1L, 2L)
-  )
-})

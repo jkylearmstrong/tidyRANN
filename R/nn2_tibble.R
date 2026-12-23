@@ -14,6 +14,9 @@
 #' @param features A character vector of feature names to be used for matching.
 #'   They must not contain missing values.
 #' @param ... Additional arguments to be passed to the [RANN::nn2()] function.
+#' @param ties What to do when controls are tied for the last of the
+#'   `num_neighbors` places. The default, `"any"`, leaves the choice to
+#'   [RANN::nn2()]. See [nn2_neighbors()] for the other options.
 #' @param .debug If `TRUE`, start the [browser()] at the top of the function.
 #' @return A `tibble` with one row per match. `.case_id` and `.control_id` are
 #'   row numbers in `case` and `control`, `.match_number` ranks the matches of a
@@ -42,6 +45,7 @@ nn2_tibble <- function(
   num_neighbors,
   features,
   ...,
+  ties = c("any", "first", "all", "distinct", "error"),
   .debug = FALSE
 ) {
   if (.debug) {
@@ -50,6 +54,7 @@ nn2_tibble <- function(
 
   check_data_frame(case, "case")
   check_data_frame(control, "control")
+  ties <- rlang::arg_match(ties)
   if (missing(features) || !is.character(features) || length(features) == 0) {
     cli::cli_abort(
       "{.arg features} must be a character vector of column names."
@@ -65,6 +70,12 @@ nn2_tibble <- function(
   }
   if (!is_number(num_neighbors) || num_neighbors < 1) {
     cli::cli_abort("{.arg num_neighbors} must be a positive whole number.")
+  }
+  if (num_neighbors >= n_controls + 1) {
+    cli::cli_abort(
+      "{.arg num_neighbors} is {num_neighbors}, but {.arg control} only has
+      {n_controls} row{?s}."
+    )
   }
 
   case <- tibble::as_tibble(dplyr::ungroup(case))
@@ -87,12 +98,13 @@ nn2_tibble <- function(
   if (n_cases == 0) {
     matches <- empty_neighbors()
   } else {
-    matches <- tidy_nn2(run_nn2(
+    matches <- run_nn2(
       data = all_matrix[n_cases + seq_len(n_controls), , drop = FALSE],
       query = all_matrix[seq_len(n_cases), , drop = FALSE],
       k = as.integer(num_neighbors),
+      ties = ties,
       ...
-    ))
+    )
   }
   names(matches) <- c(".case_id", ".match_number", ".control_id", ".distance")
 

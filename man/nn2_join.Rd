@@ -12,6 +12,7 @@ nn2_join(
   radius = NULL,
   type = c("inner", "left"),
   scale = FALSE,
+  ties = c("first", "all", "distinct", "error", "any"),
   suffix = c(".x", ".y"),
   ...
 )
@@ -23,7 +24,7 @@ nn2_join(
 vector when the names differ, so \code{by = c("a" = "b")} compares \code{x$a} with
 \code{y$b}.}
 
-\item{k}{Maximum number of neighbors to find for each row of \code{x}.}
+\item{k}{Number of neighbors to find for each row of \code{x}.}
 
 \item{radius}{If supplied, only match rows of \code{y} within this distance.}
 
@@ -34,11 +35,14 @@ columns that come from \code{y}. The two are the same when there is no \code{rad
 \item{scale}{If \code{TRUE}, standardize each numeric column by the mean and
 standard deviation it has in \code{y}.}
 
+\item{ties}{What to do when rows are tied for the last of the \code{k} places:
+\code{"first"} (the default), \code{"all"}, \code{"distinct"}, \code{"error"} or \code{"any"}. See
+the section on ties.}
+
 \item{suffix}{Suffixes that tell apart columns that appear in both tables.}
 
 \item{...}{Other arguments passed to \code{\link[RANN:nn2]{RANN::nn2()}}: \code{treetype}, \code{searchtype}
-and \code{eps}. \code{treetype = "bd"} is an error if the points searched contain
-duplicates, because it would crash R.}
+and \code{eps}.}
 }
 \value{
 A tibble with all columns of \code{x}, all columns of \code{y}, and:
@@ -61,6 +65,29 @@ Distances are Euclidean. Numeric and logical columns are used as they are,
 so columns with a large range dominate unless you set \code{scale = TRUE}.
 A factor or character column adds 0 to the squared distance when the levels
 agree, and 1 when they differ. Missing and infinite values are an error.
+}
+
+\section{Ties}{
+
+Several rows can be equally far from a query, most often because they are
+identical in the columns compared. When they do not all fit within \code{k},
+\code{ties} decides what happens:
+\itemize{
+\item \code{"first"} keeps the rows that come first in the table, so there are never
+more than \code{k} neighbors.
+\item \code{"all"} keeps every row tied for the last place, so there can be more than
+\code{k} neighbors, as with \code{with_ties = TRUE} in \code{\link[dplyr:slice]{dplyr::slice_min()}}.
+\item \code{"distinct"} counts identical rows as one neighbor and returns the first of
+them, so copies do not use up \code{k}. Ties between rows that differ go to the
+first.
+\item \code{"error"} stops, so that you can decide.
+\item \code{"any"} leaves the choice to \code{\link[RANN:nn2]{RANN::nn2()}}. It is the fastest, but which of
+the tied rows you get is arbitrary.
+}
+
+Tied neighbors are ranked in row order, except with \code{"any"}. Distances only
+count as tied if they are exactly equal, and with \code{eps > 0} some ties can be
+missed.
 }
 
 \examples{

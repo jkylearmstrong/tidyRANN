@@ -10,26 +10,46 @@
 #' A factor or character column adds 0 to the squared distance when the levels
 #' agree, and 1 when they differ. Missing and infinite values are an error.
 #'
+#' @section Ties:
+#' Several rows can be equally far from a query, most often because they are
+#' identical in the columns compared. When they do not all fit within `k`,
+#' `ties` decides what happens:
+#' * `"first"` keeps the rows that come first in the table, so there are never
+#'   more than `k` neighbors.
+#' * `"all"` keeps every row tied for the last place, so there can be more than
+#'   `k` neighbors, as with `with_ties = TRUE` in [dplyr::slice_min()].
+#' * `"distinct"` counts identical rows as one neighbor and returns the first of
+#'   them, so copies do not use up `k`. Ties between rows that differ go to the
+#'   first.
+#' * `"error"` stops, so that you can decide.
+#' * `"any"` leaves the choice to [RANN::nn2()]. It is the fastest, but which of
+#'   the tied rows you get is arbitrary.
+#'
+#' Tied neighbors are ranked in row order, except with `"any"`. Distances only
+#' count as tied if they are exactly equal, and with `eps > 0` some ties can be
+#' missed.
+#'
 #' @param data A data frame of points to search in.
 #' @param query A data frame of points to find neighbors for. If `NULL`, the
 #'   default, the neighbors of each row of `data` are found within `data`.
 #' @param cols <[`tidy-select`][dplyr::dplyr_tidy_select]> Columns of `data` to
 #'   measure distance on. They must also exist in `query`. Defaults to all
 #'   columns.
-#' @param k Maximum number of neighbors to find for each query row. Defaults to
-#'   10, or to every available row if there are fewer.
-#' @param radius If supplied, only return neighbors within this distance. At
-#'   most `k` are returned for each query row, so a query row can have fewer
-#'   than `k` matches, or none. With `scale = TRUE`, the radius is in
-#'   standardized units.
+#' @param k Number of neighbors to find for each query row. Defaults to 10, or
+#'   to every available row if there are fewer.
+#' @param radius If supplied, only return neighbors within this distance. `k`
+#'   still applies, so a query row can have fewer than `k` matches, or none.
+#'   With `scale = TRUE`, the radius is in standardized units.
 #' @param scale If `TRUE`, standardize each numeric column by the mean and
 #'   standard deviation it has in `data`. Factor and character columns are left
 #'   alone.
+#' @param ties What to do when rows are tied for the last of the `k` places:
+#'   `"first"` (the default), `"all"`, `"distinct"`, `"error"` or `"any"`. See
+#'   the section on ties.
 #' @param exclude_self If `TRUE`, a row is not returned as its own neighbor.
 #'   This only applies when `query` is `NULL`.
 #' @param ... Other arguments passed to [RANN::nn2()]: `treetype`, `searchtype`
-#'   and `eps`. `treetype = "bd"` is an error if the points searched contain
-#'   duplicates, because it would crash R.
+#'   and `eps`.
 #' @return A tibble with columns `.query_id`, `.neighbor`, `.data_id` and
 #'   `.distance`, as described in [tidy_nn2()].
 #' @seealso [nn2_join()] to get the matched rows themselves.
@@ -51,6 +71,7 @@ nn2_neighbors <- function(
   k = NULL,
   radius = NULL,
   scale = FALSE,
+  ties = c("first", "all", "distinct", "error", "any"),
   exclude_self = TRUE,
   ...
 ) {
@@ -58,6 +79,7 @@ nn2_neighbors <- function(
   if (!is.null(query)) {
     check_data_frame(query, "query")
   }
+  ties <- rlang::arg_match(ties)
   check_flag(exclude_self, "exclude_self")
 
   cols <- select_columns(data, rlang::enquo(cols))
@@ -72,6 +94,7 @@ nn2_neighbors <- function(
     k = k,
     radius = radius,
     scale = scale,
+    ties = ties,
     exclude_self = is.null(query) && exclude_self,
     ...
   )
@@ -86,6 +109,7 @@ search_neighbors <- function(
   k,
   radius,
   scale,
+  ties,
   exclude_self = FALSE,
   ...,
   call = rlang::caller_env()
@@ -129,22 +153,17 @@ search_neighbors <- function(
   args <- list(
     data = features$data,
     query = features$query,
-    # One extra slot, because a point is normally its own nearest neighbor
-    k = k + exclude_self,
+    k = k,
+    ties = ties,
+    exclude_self = exclude_self,
+    call = call,
     ...
   )
   if (!is.null(radius)) {
     args$searchtype <- "radius"
     args$radius <- radius
   }
-  out <- tidy_nn2(do.call(run_nn2, c(args, call = call)))
-
-  if (exclude_self) {
-    out <- out[out$.data_id != out$.query_id, ]
-    # Renumber, as the row removed can be at any rank when there are duplicates
-    out$.neighbor <- sequence(rle(out$.query_id)$lengths)
-    out <- out[out$.neighbor <= k, ]
-  }
+  out <- do.call(run_nn2, args)
 
   if (
     !is.null(radius) &&
@@ -159,29 +178,6 @@ search_neighbors <- function(
     ))
   }
   out
-}
-
-# Call `RANN::nn2()`, but stop first where it is known to end the R session: a
-# bd tree on duplicated points overflows the C stack (seen with RANN 2.6.3).
-# The kd tree handles duplicates.
-run_nn2 <- function(
-  data,
-  query,
-  k,
-  treetype = "kd",
-  ...,
-  call = rlang::caller_env()
-) {
-  if (startsWith("bd", treetype[1]) && anyDuplicated(data)) {
-    cli::cli_abort(
-      c(
-        '{.code treetype = "bd"} does not work on data with duplicated points.',
-        i = 'Use the default {.code treetype = "kd"}, or remove the duplicates.'
-      ),
-      call = call
-    )
-  }
-  RANN::nn2(data = data, query = query, k = k, treetype = treetype, ...)
 }
 
 select_columns <- function(data, cols, call = rlang::caller_env()) {
