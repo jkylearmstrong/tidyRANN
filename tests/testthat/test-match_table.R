@@ -49,3 +49,10 @@ test_that("a self search and an empty newdata work", {
   }
   expect_error(match_table(cases), "nn2_fit")
 })
+
+test_that("the long layout refuses columns that it would overwrite", {
+  clash <- data.frame(x = 1:3, .distance = 1)
+  fit <- nn2_fit(clash, cols = x, k = 1)
+  expect_error(match_table(fit, layout = "long"), "`.distance`", fixed = TRUE)
+  expect_no_message(match_table(fit))
+})

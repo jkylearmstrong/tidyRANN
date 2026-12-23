@@ -96,3 +96,11 @@ test_that("bad arguments give a clear error", {
   taken <- dplyr::mutate(homes, .distance = 1)
   expect_error(nn2_join(taken, shops, by = "east"), "`.distance`")
 })
+
+test_that("by cannot repeat a pair of columns", {
+  x <- data.frame(a = 1, b = 2)
+  expect_error(nn2_join(x, x, by = c("a", "a")), "must not repeat")
+  # Two columns of x can be compared with the same column of y
+  res <- nn2_join(x, data.frame(z = 1:3), by = c(a = "z", b = "z"))
+  expect_equal(res$z, 1L)
+})

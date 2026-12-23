@@ -134,12 +134,8 @@ search_neighbors <- function(
 ) {
   check_flag(scale, "scale", call)
   check_flag(replace, "replace", call)
-  if (!is.null(radius) && !(is_number(radius) && radius > 0)) {
-    cli::cli_abort(
-      "{.arg radius} must be a single positive number.",
-      call = call
-    )
-  }
+  check_radius(radius, call)
+  check_k(k, call)
 
   k_supplied <- !is.null(k)
   n_available <- n_data - exclude_self
@@ -151,11 +147,6 @@ search_neighbors <- function(
   }
   if (!k_supplied) {
     k <- min(10, n_available)
-  } else if (!(is_number(k) && k >= 1 && k == round(k))) {
-    cli::cli_abort(
-      "{.arg k} must be a single positive whole number.",
-      call = call
-    )
   } else if (k > n_available) {
     cli::cli_abort(
       "{.arg k} is {k}, but only {n_available} row{?s} {?is/are} available as

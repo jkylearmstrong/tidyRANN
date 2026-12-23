@@ -79,6 +79,9 @@ nn2_join <- function(
   } else {
     ifelse(names(by) == "", by_y, names(by))
   }
+  if (anyDuplicated(data.frame(by_x, by_y))) {
+    cli::cli_abort("{.arg by} must not repeat the same pair of columns.")
+  }
   check_columns(x, by_x, "x")
   check_columns(y, by_y, "y")
 

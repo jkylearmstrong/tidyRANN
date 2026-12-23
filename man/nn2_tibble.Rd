@@ -25,7 +25,8 @@ because the result adds them.}
 \item{num_neighbors}{The number of nearest neighbors to find, a whole number.}
 
 \item{features}{A character vector of feature names to be used for matching.
-They must not contain missing values.}
+They must not contain missing or infinite values. A feature with the same
+value in every row has no effect on the matches.}
 
 \item{...}{Additional arguments to be passed to the \code{\link[RANN:nn2]{RANN::nn2()}} function.}
 
@@ -53,8 +54,9 @@ using \code{\link[RANN:nn2]{RANN::nn2()}}.
 \details{
 Factor and character features are expanded with \code{\link[stats:model.matrix]{stats::model.matrix()}}, so
 two different levels are 1 apart if one of them is the reference level, and
-\code{sqrt(2)} apart otherwise. \code{\link[=nn2_join]{nn2_join()}} treats all levels alike. It also
-returns the columns of \code{case}, and can standardize the features.
+\code{sqrt(2)} apart otherwise. Levels of an ordered factor are always \code{sqrt(2)}
+apart. \code{\link[=nn2_join]{nn2_join()}} treats all levels alike. It also returns the columns of
+\code{case}, and can standardize the features.
 }
 \examples{
 set.seed(1)

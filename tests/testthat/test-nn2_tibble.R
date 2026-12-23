@@ -100,10 +100,12 @@ test_that("an empty case gives an empty result", {
   )
 })
 
-test_that("missing values in features are reported", {
+test_that("missing and infinite values in features are reported", {
   bad <- data.frame(x = c(1, NA))
-  expect_error(nn2_tibble(bad, control, 1, "x"), "missing values")
-  expect_error(nn2_tibble(control, bad, 1, "x"), "missing values")
+  expect_error(nn2_tibble(bad, control, 1, "x"), "missing or infinite.*`x`")
+  expect_error(nn2_tibble(control, bad, 1, "x"), "missing or infinite")
+  bad$x[2] <- Inf
+  expect_error(nn2_tibble(bad, control, 1, "x"), "missing or infinite")
   # Missing values elsewhere do not matter
   control$note <- NA
   expect_equal(nrow(nn2_tibble(control, control, 1, "x")), 4)
@@ -128,7 +130,42 @@ test_that("bad arguments give a clear error", {
   expect_error(nn2_tibble(control, control, 1), "`features`")
   expect_error(nn2_tibble(control, control, 1, "z"), "`z`")
   expect_error(nn2_tibble(control, control[0, ], 1, "x"), "at least one row")
-  expect_error(nn2_tibble(control, control, 0, "x"), "`num_neighbors`")
+  for (n in list(0, NA, 1:2, "1")) {
+    expect_error(nn2_tibble(control, control, n, "x"), "whole number")
+  }
+  expect_error(nn2_tibble(control, control, 1, c("x", "x")), "more than once")
+})
+
+test_that("a feature with a single value has no effect", {
+  cases <- data.frame(x = c(1, 4))
+  expected <- nn2_tibble(cases, control, 2, "x")[1:4]
+  for (value in list("F", factor("F"), factor("F", c("F", "M")), TRUE, 3)) {
+    cases$same <- value
+    control$same <- value
+    res <- nn2_tibble(cases, control, 2, c("x", "same"))
+    expect_equal(res[1:4], expected)
+  }
+  # Even if it is the only one
+  res <- nn2_tibble(cases, control, 2, "same", ties = "first")
+  expect_equal(res$.control_id, c(1L, 2L, 1L, 2L))
+  expect_equal(res$.distance, numeric(4))
+})
+
+test_that("a level found in only one of the tables still counts", {
+  res <- nn2_tibble(
+    data.frame(sex = "F"),
+    data.frame(sex = c("M", "M")),
+    1,
+    "sex"
+  )
+  expect_equal(res$.distance, 1)
+})
+
+test_that("distances do not depend on the contrasts option", {
+  cases <- data.frame(g = "b")
+  expected <- nn2_tibble(cases, control, 4, "g", ties = "first")
+  rlang::local_options(contrasts = c("contr.sum", "contr.poly"))
+  expect_equal(nn2_tibble(cases, control, 4, "g", ties = "first"), expected)
 })
 
 test_that("a category with a single value does not affect the matches", {
