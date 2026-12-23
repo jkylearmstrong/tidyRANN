@@ -2,9 +2,18 @@
 % Please edit documentation in R/nn2_tibble.R
 \name{nn2_tibble}
 \alias{nn2_tibble}
-\title{nn2_tibble}
+\title{Match cases to their nearest controls}
 \usage{
-nn2_tibble(case, control, num_neighbors, features, ..., debug = TRUE)
+nn2_tibble(
+  case,
+  control,
+  num_neighbors,
+  features,
+  ...,
+  ties = c("any", "first", "all", "distinct", "error"),
+  replace = TRUE,
+  .debug = FALSE
+)
 }
 \arguments{
 \item{case}{A data frame containing the case data.}
@@ -13,94 +22,51 @@ nn2_tibble(case, control, num_neighbors, features, ..., debug = TRUE)
 
 \item{num_neighbors}{The number of nearest neighbors to find.}
 
-\item{features}{A character vector of feature names to be used for matching.}
+\item{features}{A character vector of feature names to be used for matching.
+They must not contain missing values.}
 
 \item{...}{Additional arguments to be passed to the \code{\link[RANN:nn2]{RANN::nn2()}} function.}
+
+\item{ties}{What to do when controls are tied for the last of the
+\code{num_neighbors} places. The default, \code{"any"}, leaves the choice to
+\code{\link[RANN:nn2]{RANN::nn2()}}. See \code{\link[=nn2_neighbors]{nn2_neighbors()}} for the other options.}
+
+\item{replace}{If \code{TRUE}, the default, a control can be matched to several
+cases. If \code{FALSE}, each control is used at most once, with the closest
+pairs matched first. See \code{\link[=nn2_neighbors]{nn2_neighbors()}} for details.}
+
+\item{.debug}{If \code{TRUE}, start the \code{\link[=browser]{browser()}} at the top of the function.}
 }
 \value{
-A \code{tibble} containing the matched \code{control}s.
+A \code{tibble} with one row per match. \code{.case_id} and \code{.control_id} are
+row numbers in \code{case} and \code{control}, \code{.match_number} ranks the matches of a
+case from the nearest, and \code{.distance} is the distance between the two. The
+columns of \code{control} follow. In a radius search, a case has only as many
+rows as there are controls within the radius.
 }
 \description{
-This function performs nearest neighbor matching using the \link{RANN} package and returns a \link[tibble:tibble]{tibble} of \code{control}s that most closely match the \code{case}s.
+For each row of \code{case}, find the rows of \code{control} that are closest to it,
+using \code{\link[RANN:nn2]{RANN::nn2()}}.
+}
+\details{
+Factor and character features are expanded with \code{\link[stats:model.matrix]{stats::model.matrix()}}, so
+two different levels are 1 apart if one of them is the reference level, and
+\code{sqrt(2)} apart otherwise. \code{\link[=nn2_join]{nn2_join()}} treats all levels alike. It also
+returns the columns of \code{case}, and can standardize the features.
 }
 \examples{
-# Example usage
+set.seed(1)
+case_data <- data.frame(age = c(34, 61), bmi = c(22.5, 30.1))
+control_data <- data.frame(
+  id = 1:1000,
+  age = runif(1000, 18, 90),
+  bmi = rnorm(1000, 26, 4)
+)
 
-  # load the required packages
-  library(dplyr)
-
-    # Generate some example data
-
-    n_cases <- 5
-    n_controls <- 1000000
-
-    case_data <- data.frame(
-      id = 1:n_cases,
-      feature1 = runif(n_cases),
-      feature2 = runif(n_cases),
-      feature3 = rnorm(n_cases),
-      feature4 = rnorm(n_cases, mean = 2, sd = 0.5),
-      feature5 = runif(n_cases),
-      feature6 = rpois(n_cases, lambda=2)
-      )
-
-    # Create a specific case out of an old one
-
-    the_one <- case_data \%>\%
-      filter(id == 1) \%>\%
-      mutate(feature1 = 0) \%>\%
-      mutate(feature2 = 1) \%>\%
-      mutate(feature3 = .5) \%>\%
-      mutate(feature4 = 2*pi) \%>\%
-      mutate(feature5 = .75) \%>\%
-      mutate(feature6 = 42)
-
-    # Remove the old and put our specific case back in cases
-    case_data <- case_data \%>\%
-      filter(id != 1) \%>\%
-      bind_rows(the_one) \%>\%
-      arrange(id)
-
-    # Generate some example control data
-
-    control_data <- data.frame(
-      id = 1:n_controls,
-      feature1 = runif(n_controls),
-      feature2 = runif(n_controls),
-      feature3 = rnorm(n_controls),
-      feature4 = rnorm(n_controls, mean = 2, sd = 0.5),
-      feature5 = runif(n_controls),
-      feature6 = rpois(n_controls, lambda=2)
-      )
-
-    # Replace a control item with our specific case
-
-    control_data <- control_data \%>\%
-      filter(id != 1) \%>\%
-      bind_rows(the_one) \%>\%
-      arrange(id)
-
-    # Perform nearest neighbor matching
-    matched_controls <- nn2_tibble(
-      case_data, control_data,
-      num_neighbors = 3,
-      features = c("feature1", "feature2", "feature3", "feature4", "feature5", "feature6"),
-      )
-
-    # our specific case is in both decks because we placed him there
-
-    matched_controls \%>\%
-      filter(.case_id == 1 | .control_id == 1) \%>\%
-      filter(id == 1) \%>\%
-      filter(.distance == 0) \%>\%
-      glimpse()
-
-
-    # some other matches to our specific case
-
-    matched_controls  \%>\%
-      filter(.case_id == 1) \%>\%
-      filter(.control_id != 1)  \%>\%
-      glimpse()
-
+nn2_tibble(
+  case_data,
+  control_data,
+  num_neighbors = 3,
+  features = c("age", "bmi")
+)
 }

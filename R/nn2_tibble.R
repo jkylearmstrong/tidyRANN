@@ -1,185 +1,122 @@
-#' @title nn2_tibble
-#' @description This function performs nearest neighbor matching using the [RANN] package and returns a [tibble][tibble::tibble] of `control`s that most closely match the `case`s.
+#' Match cases to their nearest controls
+#'
+#' For each row of `case`, find the rows of `control` that are closest to it,
+#' using [RANN::nn2()].
+#'
+#' Factor and character features are expanded with [stats::model.matrix()], so
+#' two different levels are 1 apart if one of them is the reference level, and
+#' `sqrt(2)` apart otherwise. [nn2_join()] treats all levels alike. It also
+#' returns the columns of `case`, and can standardize the features.
+#'
 #' @param case A data frame containing the case data.
 #' @param control A data frame containing the control data.
 #' @param num_neighbors The number of nearest neighbors to find.
 #' @param features A character vector of feature names to be used for matching.
+#'   They must not contain missing values.
 #' @param ... Additional arguments to be passed to the [RANN::nn2()] function.
-#' @return A `tibble` containing the matched `control`s.
-#' @importFrom dplyr bind_rows select rename_with rename mutate left_join full_join row_number
-#' @importFrom tidyr pivot_longer
-#' @importFrom RANN nn2
-#' @importFrom stringr str_replace str_remove
-#' @importFrom tibble as_tibble
-#' @importFrom stats model.matrix
-#' @importFrom purrr map
-#' @importFrom rlang .data
-#'
-#' @export nn2_tibble
-#'
+#' @param ties What to do when controls are tied for the last of the
+#'   `num_neighbors` places. The default, `"any"`, leaves the choice to
+#'   [RANN::nn2()]. See [nn2_neighbors()] for the other options.
+#' @param replace If `TRUE`, the default, a control can be matched to several
+#'   cases. If `FALSE`, each control is used at most once, with the closest
+#'   pairs matched first. See [nn2_neighbors()] for details.
+#' @param .debug If `TRUE`, start the [browser()] at the top of the function.
+#' @return A `tibble` with one row per match. `.case_id` and `.control_id` are
+#'   row numbers in `case` and `control`, `.match_number` ranks the matches of a
+#'   case from the nearest, and `.distance` is the distance between the two. The
+#'   columns of `control` follow. In a radius search, a case has only as many
+#'   rows as there are controls within the radius.
+#' @export
 #' @examples
-#' # Example usage
+#' set.seed(1)
+#' case_data <- data.frame(age = c(34, 61), bmi = c(22.5, 30.1))
+#' control_data <- data.frame(
+#'   id = 1:1000,
+#'   age = runif(1000, 18, 90),
+#'   bmi = rnorm(1000, 26, 4)
+#' )
 #'
-#'   # load the required packages
-#'   library(dplyr)
-#'
-#'     # Generate some example data
-#'
-#'     n_cases <- 5
-#'     n_controls <- 1000000
-#'
-#'     case_data <- data.frame(
-#'       id = 1:n_cases,
-#'       feature1 = runif(n_cases),
-#'       feature2 = runif(n_cases),
-#'       feature3 = rnorm(n_cases),
-#'       feature4 = rnorm(n_cases, mean = 2, sd = 0.5),
-#'       feature5 = runif(n_cases),
-#'       feature6 = rpois(n_cases, lambda=2)
-#'       )
-#'
-#'     # Create a specific case out of an old one
-#'
-#'     the_one <- case_data %>%
-#'       filter(id == 1) %>%
-#'       mutate(feature1 = 0) %>%
-#'       mutate(feature2 = 1) %>%
-#'       mutate(feature3 = .5) %>%
-#'       mutate(feature4 = 2*pi) %>%
-#'       mutate(feature5 = .75) %>%
-#'       mutate(feature6 = 42)
-#'
-#'     # Remove the old and put our specific case back in cases
-#'     case_data <- case_data %>%
-#'       filter(id != 1) %>%
-#'       bind_rows(the_one) %>%
-#'       arrange(id)
-#'
-#'     # Generate some example control data
-#'
-#'     control_data <- data.frame(
-#'       id = 1:n_controls,
-#'       feature1 = runif(n_controls),
-#'       feature2 = runif(n_controls),
-#'       feature3 = rnorm(n_controls),
-#'       feature4 = rnorm(n_controls, mean = 2, sd = 0.5),
-#'       feature5 = runif(n_controls),
-#'       feature6 = rpois(n_controls, lambda=2)
-#'       )
-#'
-#'     # Replace a control item with our specific case
-#'
-#'     control_data <- control_data %>%
-#'       filter(id != 1) %>%
-#'       bind_rows(the_one) %>%
-#'       arrange(id)
-#'
-#'     # Perform nearest neighbor matching
-#'     matched_controls <- nn2_tibble(
-#'       case_data, control_data,
-#'       num_neighbors = 3,
-#'       features = c("feature1", "feature2", "feature3", "feature4", "feature5", "feature6"),
-#'       )
-#'
-#'     # our specific case is in both decks because we placed him there
-#'
-#'     matched_controls %>%
-#'       filter(.case_id == 1 | .control_id == 1) %>%
-#'       filter(id == 1) %>%
-#'       filter(.distance == 0) %>%
-#'       glimpse()
-#'
-#'
-#'     # some other matches to our specific case
-#'
-#'     matched_controls  %>%
-#'       filter(.case_id == 1) %>%
-#'       filter(.control_id != 1)  %>%
-#'       glimpse()
-#'
-
-nn2_tibble <- function(case, control, num_neighbors, features, ..., .debug = FALSE) {
-
+#' nn2_tibble(
+#'   case_data,
+#'   control_data,
+#'   num_neighbors = 3,
+#'   features = c("age", "bmi")
+#' )
+nn2_tibble <- function(
+  case,
+  control,
+  num_neighbors,
+  features,
+  ...,
+  ties = c("any", "first", "all", "distinct", "error"),
+  replace = TRUE,
+  .debug = FALSE
+) {
   if (.debug) {
     browser()
   }
 
-  stopifnot(is.data.frame(case), is.data.frame(control))
-  if (missing(features) || length(features) == 0) {
-    stop("'features' must be a character vector of column names to use for matching")
+  check_data_frame(case, "case")
+  check_data_frame(control, "control")
+  ties <- rlang::arg_match(ties)
+  check_flag(replace, "replace")
+  if (missing(features) || !is.character(features) || length(features) == 0) {
+    cli::cli_abort(
+      "{.arg features} must be a character vector of column names."
+    )
   }
-  if (!all(features %in% names(case))) {
-    stop("Some features are missing from 'case'")
-  }
-  if (!all(features %in% names(control))) {
-    stop("Some features are missing from 'control'")
-  }
+  check_columns(case, features, "case")
+  check_columns(control, features, "control")
 
   n_cases <- nrow(case)
   n_controls <- nrow(control)
-  if (n_controls == 0) stop("'control' must have at least one row")
-  if (!is.numeric(num_neighbors) || as.integer(num_neighbors) < 1) stop("'num_neighbors' must be a positive integer")
-
-  all_data <- bind_rows(case, control)
-  all_data.features <- all_data %>% select(all_of(features))
-
-  # Build model matrix and safely remove intercept if present
-  all_data.M <- stats::model.matrix(~., data = all_data.features)
-  if ("(Intercept)" %in% colnames(all_data.M)) {
-    all_data.M <- all_data.M[, colnames(all_data.M) != "(Intercept)", drop = FALSE]
+  if (n_controls == 0) {
+    cli::cli_abort("{.arg control} must have at least one row.")
+  }
+  if (!is_number(num_neighbors) || num_neighbors < 1) {
+    cli::cli_abort("{.arg num_neighbors} must be a positive whole number.")
+  }
+  if (num_neighbors >= n_controls + 1) {
+    cli::cli_abort(
+      "{.arg num_neighbors} is {num_neighbors}, but {.arg control} only has
+      {n_controls} row{?s}."
+    )
   }
 
-  case_data.M <- all_data.M[1:n_cases, , drop = FALSE]
-  control_data.M <- all_data.M[(n_cases + 1):(n_cases + n_controls), , drop = FALSE]
+  case <- tibble::as_tibble(dplyr::ungroup(case))
+  control <- tibble::as_tibble(dplyr::ungroup(control))
+  all_features <- dplyr::bind_rows(case[features], control[features])
+  if (anyNA(all_features)) {
+    cli::cli_abort(
+      "{.arg features} must not contain missing values in {.arg case} or
+      {.arg control}."
+    )
+  }
 
-  rr_nn2 <- RANN::nn2(
-    data = control_data.M,
-    query = case_data.M,
-    k = as.integer(num_neighbors),
-    ...
+  # Expand both tables together, so that they get the same dummy variables
+  all_matrix <- stats::model.matrix(~., data = all_features)
+  all_matrix <- all_matrix[,
+    colnames(all_matrix) != "(Intercept)",
+    drop = FALSE
+  ]
+
+  if (n_cases == 0) {
+    matches <- empty_neighbors()
+  } else {
+    matches <- find_matches(
+      data = all_matrix[n_cases + seq_len(n_controls), , drop = FALSE],
+      query = all_matrix[seq_len(n_cases), , drop = FALSE],
+      k = as.integer(num_neighbors),
+      ties = ties,
+      replace = replace,
+      ...
+    )
+  }
+  names(matches) <- c(".case_id", ".match_number", ".control_id", ".distance")
+
+  dplyr::left_join(
+    matches,
+    dplyr::mutate(control, .control_id = dplyr::row_number()),
+    by = ".control_id"
   )
-
-  nn.idx <- rr_nn2$nn.idx
-  nn.dists <- rr_nn2$nn.dists
-
-  # Ensure consistent column names before converting to tibbles
-  if (is.null(colnames(nn.idx))) colnames(nn.idx) <- paste0("nn_", seq_len(ncol(nn.idx)))
-  if (is.null(colnames(nn.dists))) colnames(nn.dists) <- paste0("nn_", seq_len(ncol(nn.dists)))
-
-  nn_idx_tibble <- as_tibble(nn.idx, .name_repair = 'unique', rownames = '.case_id') %>%
-    tidyr::pivot_longer(
-      cols = starts_with("nn_"),
-      names_to = ".nn",
-      values_to = ".control_id"
-    )
-
-  nn_dists_tibble <- as_tibble(nn.dists, .name_repair = 'unique', rownames = '.case_id') %>%
-    tidyr::pivot_longer(
-      cols = starts_with("nn_"),
-      names_to = ".nn",
-      values_to = ".distance"
-    )
-
-  RANN_results <- nn_idx_tibble %>%
-    full_join(nn_dists_tibble, by = c(".case_id", ".nn")) %>%
-    mutate(
-      .case_id = as.integer(.case_id),
-      .match_number = as.integer(stringr::str_remove(.nn, "^nn_"))
-    ) %>%
-    select(.case_id, .match_number, .control_id, .distance)
-
-  matched_controls <- RANN_results %>%
-    left_join(control %>% mutate(.control_id = row_number()), by = ".control_id")
-
-  return(matched_controls)
 }
-
-
-
-
-
-
-
-
-
-

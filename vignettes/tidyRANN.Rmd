@@ -1,0 +1,152 @@
+---
+title: "Nearest neighbors with tidyRANN"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Nearest neighbors with tidyRANN}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+set.seed(42)
+```
+
+```{r setup, message = FALSE}
+library(tidyRANN)
+library(dplyr)
+```
+
+## From matrices to a tibble
+
+`RANN::nn2()` returns two matrices, one of row numbers and one of distances.
+`tidy_nn2()` combines them, with one row per match:
+
+```{r}
+raw <- RANN::nn2(as.matrix(iris[1:4]), k = 3)
+str(raw)
+tidy_nn2(raw)
+```
+
+Every flower is its own nearest neighbor here, because `RANN::nn2()` searches
+the same table it takes the queries from. `nn2_neighbors()` leaves those matches
+out, unless you set `exclude_self = FALSE`:
+
+```{r}
+nn2_neighbors(iris, cols = -Species, k = 2)
+```
+
+The result is an ordinary tibble, so dplyr does the rest. For example, the mean
+distance to the five nearest neighbors is a simple outlier score:
+
+```{r}
+nn2_neighbors(iris, cols = -Species, k = 5) |>
+  summarise(score = mean(.distance), .by = .query_id) |>
+  slice_max(score, n = 3)
+```
+
+## Columns on different scales
+
+Distances are Euclidean, so a column with a large range dominates. Without
+scaling, the 25-year-old in row 1 is matched to the 70-year-old in row 2, because
+their incomes are 100 apart. With `scale = TRUE`, the match is the 27-year-old in
+row 3:
+
+```{r}
+people <- data.frame(
+  age = c(25, 70, 27, 45),
+  income = c(50000, 50100, 50900, 80000)
+)
+
+nn2_neighbors(people, k = 1)
+nn2_neighbors(people, k = 1, scale = TRUE)
+```
+
+`scale = TRUE` uses the mean and standard deviation of the table being searched.
+
+## Searching within a radius
+
+With `radius`, neighbors further away are left out. `k` is still the most you
+get for each row. `type = "left"` keeps the rows that have no match:
+
+```{r}
+shops <- data.frame(
+  shop = c("A", "B", "C"),
+  east = c(0, 5, 9),
+  north = c(0, 5, 1)
+)
+homes <- data.frame(home = 1:3, east = c(1, 6, 30), north = c(1, 4, 30))
+
+nn2_join(
+  homes,
+  shops,
+  by = c("east", "north"),
+  k = 3,
+  radius = 7,
+  type = "left"
+)
+```
+
+## Duplicates and ties
+
+Rows can be equally far from a query, most often because they are identical.
+`ties` says what to do when they do not all fit within `k`:
+
+```{r}
+stock <- data.frame(item = c("a", "b", "c", "d", "e"), size = c(4, 4, 4, 6, 9))
+wanted <- data.frame(size = 4)
+
+# The default keeps the first ones in the table
+nn2_join(wanted, stock, by = "size", k = 2)
+
+# Keep every row that is tied for the last place
+nn2_join(wanted, stock, by = "size", k = 2, ties = "all")
+
+# Count identical rows as one neighbor
+nn2_join(wanted, stock, by = "size", k = 2, ties = "distinct")
+```
+
+`ties = "error"` stops instead, and `ties = "any"` leaves the choice to RANN.
+
+## Broom verbs
+
+If you are used to broom, set up the search with `nn2_fit()` first. `augment()`
+gives the outlier score from above in one step:
+
+```{r}
+fit <- nn2_fit(iris, cols = -Species, k = 5)
+
+augment(fit) |>
+  select(Species, .nearest_id, .nearest_distance, .mean_distance) |>
+  slice_max(.mean_distance, n = 3)
+
+glance(fit)
+```
+
+`tidy()` and `augment()` also take `newdata`, to find neighbors in the stored
+table for points that are not in it:
+
+```{r}
+shop_fit <- nn2_fit(shops, cols = c(east, north), k = 1)
+tidy(shop_fit, newdata = homes)
+```
+
+## Example: fractions close to famous numbers
+
+Which fractions with a numerator and denominator up to 1000 come closest to
+$\sqrt{2}$, $e$, $\pi$ and the golden ratio?
+
+```{r}
+targets <- tibble(
+  name = c("sqrt(2)", "e", "pi", "golden ratio"),
+  value = c(sqrt(2), exp(1), pi, (1 + sqrt(5)) / 2)
+)
+
+fractions <- expand.grid(numer = 1:1000, denom = 1:1000) |>
+  mutate(value = numer / denom) |>
+  # Keep each fraction in lowest terms
+  distinct(value, .keep_all = TRUE)
+
+nn2_join(targets, fractions, by = "value", k = 2) |>
+  select(name, numer, denom, .distance)
+```

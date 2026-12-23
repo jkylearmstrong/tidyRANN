@@ -6,4 +6,9 @@
 ^_pkgdown\.yml$
 ^docs$
 ^pkgdown$
-_Build_pkg.R
+^dev$
+^\.github$
+^codecov\.yml$
+^[.]?air[.]toml$
+^doc$
+^Meta$

@@ -5,3 +5,6 @@
 .DS_Store
 .quarto
 docs
+/doc/
+/Meta/
+inst/doc

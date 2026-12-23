@@ -1,5 +1,7 @@
 ---
-output: github_document
+output:
+  github_document:
+    html_preview: false
 ---
 
 <!-- README.md is generated from README.Rmd. Please edit that file -->
@@ -11,6 +13,7 @@ knitr::opts_chunk$set(
   fig.path = "man/figures/README-",
   out.width = "100%"
 )
+set.seed(42)
 ```
 
 # tidyRANN
@@ -18,169 +21,105 @@ knitr::opts_chunk$set(
 <!-- badges: start -->
 [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
 [![CRAN status](https://www.r-pkg.org/badges/version/tidyRANN)](https://CRAN.R-project.org/package=tidyRANN)
+[![R-CMD-check](https://github.com/jkylearmstrong/tidyRANN/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/jkylearmstrong/tidyRANN/actions/workflows/R-CMD-check.yaml)
+[![Codecov test coverage](https://codecov.io/gh/jkylearmstrong/tidyRANN/graph/badge.svg)](https://app.codecov.io/gh/jkylearmstrong/tidyRANN)
 <!-- badges: end -->
 
-The goal of tidyRANN is to ...
+tidyRANN provides tidy wrappers for [RANN](https://cran.r-project.org/package=RANN),
+a fast nearest neighbor search built on the ANN library. You pass in data frames
+and get back a tibble with one row per match.
+
+| Function | What it does |
+|---|---|
+| `nn2_neighbors()` | Finds neighbors between two data frames, or within one |
+| `nn2_join()` | Joins two data frames by nearest neighbor |
+| `nn2_fit()` | Sets up a search for `tidy()`, `augment()` and `glance()` |
+| `match_table()`, `autoplot()` | Show the matches as a table or a plot |
+| `nn2_tibble()` | Matches cases to their nearest controls |
+| `tidy_nn2()` | Turns the raw output of `RANN::nn2()` into a tibble |
 
 ## Installation
 
-You can install the development version of tidyRANN like so:
+You can install the development version of tidyRANN from GitHub:
 
 ``` r
-# FILL THIS IN! HOW CAN PEOPLE INSTALL YOUR DEV PACKAGE?
+# install.packages("pak")
+pak::pak("jkylearmstrong/tidyRANN")
 ```
 
-## Example
+## Find neighbors
 
-```{r example}
-library('dplyr')
-library('tidyRANN')
+Find the three flowers most similar to each flower in `iris`:
+
+```{r neighbors}
+library(tidyRANN)
+
+nn2_neighbors(iris, cols = -Species, k = 3)
 ```
 
+`.query_id` and `.data_id` are row numbers. Set `scale = TRUE` to standardize the
+columns first, `radius` to limit how far away a neighbor can be, or `ties` to
+choose what happens to duplicated rows and other ties.
 
-```{r cars}
-n_cases <- sample(3:7,  size = 1, replace = FALSE)
-n_controls <- 10^(sample(5:6,  size = 1, replace = FALSE))
-num_neighbors = sample(3:5,  size = 1, replace = FALSE)
+## Join by nearest neighbor
+
+`nn2_join()` works like a dplyr join, except that rows match when they are close
+rather than equal:
+
+```{r join}
+shops <- data.frame(shop = c("A", "B", "C"), east = c(0, 5, 9), north = c(0, 5, 1))
+homes <- data.frame(home = 1:3, east = c(1, 6, 30), north = c(1, 4, 30))
+
+nn2_join(homes, shops, by = c("east", "north"), k = 1)
 ```
 
-```{r}
-# Generate some example data
-case_data <- data.frame(
-  id = 1:n_cases,
-  feature1 = runif(n_cases),
-  feature2 = runif(n_cases),
-  feature3 = rnorm(n_cases),
-  feature4 = rnorm(n_cases, mean = 2, sd = 0.5),
-  feature5 = runif(n_cases),
-  feature6 = rpois(n_cases, lambda=2)
+## Use broom verbs
+
+`nn2_fit()` stores a table and the settings of a search. `tidy()` then gives one
+row per match, `augment()` adds a summary to each original row, and `glance()`
+describes the whole search in one row:
+
+```{r broom}
+fit <- nn2_fit(iris, cols = -Species, k = 3, scale = TRUE)
+
+augment(fit)
+glance(fit)
+```
+
+## See the matches
+
+`match_table()` puts each row next to its neighbors, and `autoplot()` draws them:
+
+```{r plot, fig.width = 6, fig.height = 3.6, dpi = 150, fig.alt = "Scatter plot of sepal length and width. Lines join two new flowers to their five nearest neighbors."}
+library(ggplot2)
+
+new <- data.frame(Sepal.Length = c(5, 6.2), Sepal.Width = c(3, 3.2))
+fit <- nn2_fit(iris, cols = starts_with("Sepal"), k = 5)
+
+match_table(fit, newdata = new)
+autoplot(fit, newdata = new)
+```
+
+## Match cases to controls
+
+```{r match}
+cases <- data.frame(age = c(34, 61), bmi = c(22.5, 30.1))
+controls <- data.frame(
+  id = 1:100000,
+  age = runif(100000, 18, 90),
+  bmi = rnorm(100000, 26, 4)
 )
+
+nn2_tibble(cases, controls, num_neighbors = 3, features = c("age", "bmi"))
 ```
 
+Set `replace = FALSE` to use each control at most once.
 
-```{r}
-# Create a specific case out of an old one 
-the_one <- case_data %>%
-  filter(id == 1) %>%
-  mutate(feature1 = 0) %>%
-  mutate(feature2 = 1) %>%
-  mutate(feature3 = .5) %>%
-  mutate(feature4 = 2*pi) %>%
-  mutate(feature5 = .75) %>%
-  mutate(feature6 = 42)
+See `vignette("tidyRANN")` for more, and `vignette("choosing-settings")` for help
+with scaling, `k`, `radius`, ties and replacement.
 
-# Remove the old and put our specific case back in cases
-case_data <- case_data %>%
-  filter(id != 1) %>%
-  bind_rows(the_one) %>%
-  arrange(id)
-```
+## Code of conduct
 
-```{r}
-# Generate some example control data
-control_data <- data.frame(
-  id = 1:n_controls,
-  feature1 = runif(n_controls),
-  feature2 = runif(n_controls),
-  feature3 = rnorm(n_controls),
-  feature4 = rnorm(n_controls, mean = 2, sd = 0.5),
-  feature5 = runif(n_controls),
-  feature6 = rpois(n_controls, lambda=2)
-)
-
-# Replace a control item with our specific case
-control_data <- control_data %>%
-  filter(id != 1) %>%
-  bind_rows(the_one) %>%
-  arrange(id)
-```
-
-```{r}
-# Find the nearest neighbors
-
-matched_controls <- nn2_tibble(
-  case_data, control_data,
-  num_neighbors = 3,
-  features = c("feature1", "feature2", "feature3", "feature4", "feature5", "feature6"),
-)
-```
-
-```{r}
-# our specific case is in both decks because we placed him there 
-
-matched_controls %>%
-  filter(.case_id == 1 | .control_id == 1) %>%
-  filter(id == 1) %>%
-  filter(.distance == 0) %>%
-  glimpse()
-```
-
-```{r}
-matched_controls 
-```
-
-
-```{r}
-# some other matches to our specific case
-
-matched_controls  %>%
-  filter(.case_id == 1) %>% 
-  filter(.control_id != 1)  %>%
-  glimpse()
-```
-
-
-```{r}
-the_number_s <- tibble(
-  numer = c(0,0,0,0),
-  denom = c(0,0,0,0),
-  ratio = c(sqrt(2), exp(1), pi, (1 + sqrt(5))/2 ),
-  rational = c(0,0,0,0),
-  label = c("sqrt(2)", "exp(1)", "pi", "(1 + sqrt(5))/2")
-  )
-```
-
-```{r}
-k <- 4
-
-numer <- (10^(k-1)):(10^k)
-denom <- (10^((k-1)-1)):(10^(k-1))
-search <- expand.grid(numer=numer, denom=numer)
-
-w <- k
-
-w <- w-1
-
-while(w > 0){
-  numer_w <- (10^(w-1)):(10^w)
-  denom_w <- (10^((w-1)-1)):(10^(w-1))
-  search_w <- expand.grid(numer=numer_w, denom=denom_w)
-  
-  search <- search |>
-    dplyr::bind_rows(search_w)
-  
-  w <- w -1
-}
-```
-
-```{r}
-Rational_Search <- search |>
-  dplyr::mutate(ratio = numer/denom) |>
-  mutate(rational = 0)
-```
-
-```{r}
-matched_rationals <- nn2_tibble(
-  the_number_s, Rational_Search,
-  num_neighbors = 4,
-  features = c("ratio", 'rational'),
-  debug=TRUE
-)
-```
-
-```{r}
-matched_rationals %>%
-  relocate(label, .after = ratio) %>%
-  select(-rational) %>%
-  print(n = 20)
-```
+Please note that the tidyRANN project is released with a
+[Contributor Code of Conduct](https://github.com/jkylearmstrong/tidyRANN/blob/main/.github/CODE_OF_CONDUCT.md).
+By contributing to this project, you agree to abide by its terms.

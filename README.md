@@ -9,313 +9,177 @@
 experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
 [![CRAN
 status](https://www.r-pkg.org/badges/version/tidyRANN)](https://CRAN.R-project.org/package=tidyRANN)
+[![R-CMD-check](https://github.com/jkylearmstrong/tidyRANN/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/jkylearmstrong/tidyRANN/actions/workflows/R-CMD-check.yaml)
+[![Codecov test
+coverage](https://codecov.io/gh/jkylearmstrong/tidyRANN/graph/badge.svg)](https://app.codecov.io/gh/jkylearmstrong/tidyRANN)
 <!-- badges: end -->
 
-The goal of tidyRANN is to …
+tidyRANN provides tidy wrappers for
+[RANN](https://cran.r-project.org/package=RANN), a fast nearest neighbor
+search built on the ANN library. You pass in data frames and get back a
+tibble with one row per match.
+
+| Function | What it does |
+|----|----|
+| `nn2_neighbors()` | Finds neighbors between two data frames, or within one |
+| `nn2_join()` | Joins two data frames by nearest neighbor |
+| `nn2_fit()` | Sets up a search for `tidy()`, `augment()` and `glance()` |
+| `match_table()`, `autoplot()` | Show the matches as a table or a plot |
+| `nn2_tibble()` | Matches cases to their nearest controls |
+| `tidy_nn2()` | Turns the raw output of `RANN::nn2()` into a tibble |
 
 ## Installation
 
-You can install the development version of tidyRANN like so:
+You can install the development version of tidyRANN from GitHub:
 
 ``` r
-# FILL THIS IN! HOW CAN PEOPLE INSTALL YOUR DEV PACKAGE?
+# install.packages("pak")
+pak::pak("jkylearmstrong/tidyRANN")
 ```
 
-## Example
+## Find neighbors
+
+Find the three flowers most similar to each flower in `iris`:
 
 ``` r
-library('dplyr')
-#> 
-#> Attaching package: 'dplyr'
-#> The following objects are masked from 'package:stats':
-#> 
-#>     filter, lag
-#> The following objects are masked from 'package:base':
-#> 
-#>     intersect, setdiff, setequal, union
-library('tidyRANN')
+library(tidyRANN)
+
+nn2_neighbors(iris, cols = -Species, k = 3)
+#> # A tibble: 450 × 4
+#>    .query_id .neighbor .data_id .distance
+#>        <int>     <int>    <int>     <dbl>
+#>  1         1         1       18     0.1  
+#>  2         1         2        5     0.141
+#>  3         1         3       40     0.141
+#>  4         2         1       35     0.141
+#>  5         2         2       46     0.141
+#>  6         2         3       13     0.141
+#>  7         3         1       48     0.141
+#>  8         3         2        4     0.245
+#>  9         3         3        7     0.265
+#> 10         4         1       48     0.141
+#> # ℹ 440 more rows
 ```
 
-``` r
-n_cases <- sample(3:7,  size = 1, replace = FALSE)
-n_controls <- 10^(sample(5:6,  size = 1, replace = FALSE))
-num_neighbors = sample(3:5,  size = 1, replace = FALSE)
-```
+`.query_id` and `.data_id` are row numbers. Set `scale = TRUE` to
+standardize the columns first, `radius` to limit how far away a neighbor
+can be, or `ties` to choose what happens to duplicated rows and other
+ties.
+
+## Join by nearest neighbor
+
+`nn2_join()` works like a dplyr join, except that rows match when they
+are close rather than equal:
 
 ``` r
-# Generate some example data
-case_data <- data.frame(
-  id = 1:n_cases,
-  feature1 = runif(n_cases),
-  feature2 = runif(n_cases),
-  feature3 = rnorm(n_cases),
-  feature4 = rnorm(n_cases, mean = 2, sd = 0.5),
-  feature5 = runif(n_cases),
-  feature6 = rpois(n_cases, lambda=2)
+shops <- data.frame(shop = c("A", "B", "C"), east = c(0, 5, 9), north = c(0, 5, 1))
+homes <- data.frame(home = 1:3, east = c(1, 6, 30), north = c(1, 4, 30))
+
+nn2_join(homes, shops, by = c("east", "north"), k = 1)
+#> # A tibble: 3 × 8
+#>    home east.x north.x shop  east.y north.y .neighbor .distance
+#>   <int>  <dbl>   <dbl> <chr>  <dbl>   <dbl>     <int>     <dbl>
+#> 1     1      1       1 A          0       0         1      1.41
+#> 2     2      6       4 B          5       5         1      1.41
+#> 3     3     30      30 B          5       5         1     35.4
+```
+
+## Use broom verbs
+
+`nn2_fit()` stores a table and the settings of a search. `tidy()` then
+gives one row per match, `augment()` adds a summary to each original
+row, and `glance()` describes the whole search in one row:
+
+``` r
+fit <- nn2_fit(iris, cols = -Species, k = 3, scale = TRUE)
+
+augment(fit)
+#> # A tibble: 150 × 9
+#>    Sepal.Length Sepal.Width Petal.Length Petal.Width Species .n_neighbors
+#>           <dbl>       <dbl>        <dbl>       <dbl> <fct>          <int>
+#>  1          5.1         3.5          1.4         0.2 setosa             3
+#>  2          4.9         3            1.4         0.2 setosa             3
+#>  3          4.7         3.2          1.3         0.2 setosa             3
+#>  4          4.6         3.1          1.5         0.2 setosa             3
+#>  5          5           3.6          1.4         0.2 setosa             3
+#>  6          5.4         3.9          1.7         0.4 setosa             3
+#>  7          4.6         3.4          1.4         0.3 setosa             3
+#>  8          5           3.4          1.5         0.2 setosa             3
+#>  9          4.4         2.9          1.4         0.2 setosa             3
+#> 10          4.9         3.1          1.5         0.1 setosa             3
+#> # ℹ 140 more rows
+#> # ℹ 3 more variables: .nearest_id <int>, .nearest_distance <dbl>,
+#> #   .mean_distance <dbl>
+glance(fit)
+#> # A tibble: 1 × 7
+#>    nobs n_features     k radius scale mean_nearest_distance max_nearest_distance
+#>   <int>      <int> <int>  <dbl> <lgl>                 <dbl>                <dbl>
+#> 1   150          4     3     NA TRUE                  0.307                 1.39
+```
+
+## See the matches
+
+`match_table()` puts each row next to its neighbors, and `autoplot()`
+draws them:
+
+``` r
+library(ggplot2)
+
+new <- data.frame(Sepal.Length = c(5, 6.2), Sepal.Width = c(3, 3.2))
+fit <- nn2_fit(iris, cols = starts_with("Sepal"), k = 5)
+
+match_table(fit, newdata = new)
+#> # A tibble: 10 × 11
+#>    .query_id .neighbor .data_id .distance Sepal.Length_query
+#>        <int>     <int>    <int>     <dbl>              <dbl>
+#>  1         1         1       26    0                     5  
+#>  2         1         2        2    0.1000                5  
+#>  3         1         3       10    0.141                 5  
+#>  4         1         4       35    0.141                 5  
+#>  5         1         5       13    0.200                 5  
+#>  6         2         1       57    0.141                 6.2
+#>  7         2         2      101    0.141                 6.2
+#>  8         2         3      149    0.200                 6.2
+#>  9         2         4       52    0.200                 6.2
+#> 10         2         5      116    0.200                 6.2
+#> # ℹ 6 more variables: Sepal.Length_neighbor <dbl>, Sepal.Width_query <dbl>,
+#> #   Sepal.Width_neighbor <dbl>, Petal.Length_neighbor <dbl>,
+#> #   Petal.Width_neighbor <dbl>, Species_neighbor <fct>
+autoplot(fit, newdata = new)
+```
+
+<img src="man/figures/README-plot-1.png" alt="Scatter plot of sepal length and width. Lines join two new flowers to their five nearest neighbors." width="100%" />
+
+## Match cases to controls
+
+``` r
+cases <- data.frame(age = c(34, 61), bmi = c(22.5, 30.1))
+controls <- data.frame(
+  id = 1:100000,
+  age = runif(100000, 18, 90),
+  bmi = rnorm(100000, 26, 4)
 )
+
+nn2_tibble(cases, controls, num_neighbors = 3, features = c("age", "bmi"))
+#> # A tibble: 6 × 7
+#>   .case_id .match_number .control_id .distance    id   age   bmi
+#>      <int>         <int>       <int>     <dbl> <int> <dbl> <dbl>
+#> 1        1             1       81773    0.0141 81773  34.0  22.5
+#> 2        1             2       14779    0.0802 14779  34.1  22.5
+#> 3        1             3       67043    0.1000 67043  33.9  22.4
+#> 4        2             1       91499    0.0176 91499  61.0  30.1
+#> 5        2             2       93776    0.0539 93776  61.0  30.2
+#> 6        2             3       23855    0.0617 23855  60.9  30.1
 ```
 
-``` r
-# Create a specific case out of an old one 
-the_one <- case_data %>%
-  filter(id == 1) %>%
-  mutate(feature1 = 0) %>%
-  mutate(feature2 = 1) %>%
-  mutate(feature3 = .5) %>%
-  mutate(feature4 = 2*pi) %>%
-  mutate(feature5 = .75) %>%
-  mutate(feature6 = 42)
+Set `replace = FALSE` to use each control at most once.
 
-# Remove the old and put our specific case back in cases
-case_data <- case_data %>%
-  filter(id != 1) %>%
-  bind_rows(the_one) %>%
-  arrange(id)
-```
+See `vignette("tidyRANN")` for more, and `vignette("choosing-settings")`
+for help with scaling, `k`, `radius`, ties and replacement.
 
-``` r
-# Generate some example control data
-control_data <- data.frame(
-  id = 1:n_controls,
-  feature1 = runif(n_controls),
-  feature2 = runif(n_controls),
-  feature3 = rnorm(n_controls),
-  feature4 = rnorm(n_controls, mean = 2, sd = 0.5),
-  feature5 = runif(n_controls),
-  feature6 = rpois(n_controls, lambda=2)
-)
+## Code of conduct
 
-# Replace a control item with our specific case
-control_data <- control_data %>%
-  filter(id != 1) %>%
-  bind_rows(the_one) %>%
-  arrange(id)
-```
-
-``` r
-# Find the nearest neighbors
-
-matched_controls <- nn2_tibble(
-  case_data, control_data,
-  num_neighbors = 3,
-  features = c("feature1", "feature2", "feature3", "feature4", "feature5", "feature6"),
-)
-#> Called from: nn2_tibble(case_data, control_data, num_neighbors = 3, features = c("feature1", 
-#>     "feature2", "feature3", "feature4", "feature5", "feature6"), 
-#>     )
-#> debug: n_cases <- nrow(case)
-#> debug: n_controls <- nrow(control)
-#> debug: all_data <- bind_rows(case, control)
-#> debug: all_data.features <- all_data %>% select(all_of(features))
-#> debug: all_data.M <- model.matrix(~., data = all_data.features)[, -1]
-#> debug: case_data.M <- all_data.M[1:n_cases, ]
-#> debug: control_data.M <- all_data.M[(n_cases + 1):(n_cases + n_controls), 
-#>     ]
-#> debug: rr_nn2 <- RANN::nn2(data = control_data.M, query = case_data.M, 
-#>     k = num_neighbors, ...)
-#> debug: nn.idx <- rr_nn2$nn.idx
-#> debug: nn_idx_tibble <- as_tibble(nn.idx, .name_repair = "universal", 
-#>     rownames = ".case_id") %>% rename_with(~stringr::str_replace(.x, 
-#>     "...", "nn_"), ) %>% rename(.case_id = nn_se_id) %>% tidyr::pivot_longer(cols = -.case_id, 
-#>     names_to = ".nn", values_to = ".control_id")
-#> New names:
-#> • `` -> `...1`
-#> • `` -> `...2`
-#> • `` -> `...3`
-#> debug: nn.dists <- rr_nn2$nn.dists
-#> debug: nn_dists_tibble <- as_tibble(nn.dists, .name_repair = "universal", 
-#>     rownames = ".case_id") %>% rename_with(~stringr::str_replace(.x, 
-#>     "...", "nn_"), ) %>% rename(.case_id = nn_se_id) %>% tidyr::pivot_longer(cols = -.case_id, 
-#>     names_to = ".nn", values_to = ".distance")
-#> New names:
-#> • `` -> `...1`
-#> • `` -> `...2`
-#> • `` -> `...3`
-#> debug: RANN_results <- nn_idx_tibble %>% full_join(nn_dists_tibble, 
-#>     by = c(".case_id", ".nn")) %>% mutate(.case_id = as.integer(.case_id)) %>% 
-#>     rename(.match_number = .nn) %>% mutate(.match_number = as.integer(stringr::str_remove(.match_number, 
-#>     "nn_")), )
-#> debug: matched_controls <- RANN_results %>% left_join(control %>% mutate(.control_id = row_number()), 
-#>     by = c(.control_id = ".control_id"))
-#> debug: return(matched_controls)
-```
-
-``` r
-# our specific case is in both decks because we placed him there 
-
-matched_controls %>%
-  filter(.case_id == 1 | .control_id == 1) %>%
-  filter(id == 1) %>%
-  filter(.distance == 0) %>%
-  glimpse()
-#> Rows: 1
-#> Columns: 11
-#> $ .case_id      <int> 1
-#> $ .match_number <int> 1
-#> $ .control_id   <int> 1
-#> $ .distance     <dbl> 0
-#> $ id            <int> 1
-#> $ feature1      <dbl> 0
-#> $ feature2      <dbl> 1
-#> $ feature3      <dbl> 0.5
-#> $ feature4      <dbl> 6.283185
-#> $ feature5      <dbl> 0.75
-#> $ feature6      <dbl> 42
-```
-
-``` r
-matched_controls 
-#> # A tibble: 18 × 11
-#>    .case_id .match_number .control_id .distance     id feature1 feature2
-#>       <int>         <int>       <int>     <dbl>  <int>    <dbl>    <dbl>
-#>  1        1             1           1    0           1   0         1    
-#>  2        1             2      691262   30.3    691262   0.339     0.770
-#>  3        1             3       76433   30.4     76433   0.867     0.274
-#>  4        2             1      521323    0.0907 521323   0.296     0.617
-#>  5        2             2      685127    0.0918 685127   0.311     0.456
-#>  6        2             3      722306    0.104  722306   0.240     0.473
-#>  7        3             1      511109    0.119  511109   0.0576    0.815
-#>  8        3             2       41579    0.122   41579   0.0281    0.753
-#>  9        3             3      772677    0.122  772677   0.106     0.674
-#> 10        4             1      284357    0.0811 284357   0.877     0.301
-#> 11        4             2      960066    0.0813 960066   0.847     0.335
-#> 12        4             3      421436    0.0875 421436   0.840     0.315
-#> 13        5             1      155889    0.0386 155889   0.833     0.186
-#> 14        5             2      464438    0.0865 464438   0.865     0.166
-#> 15        5             3        1317    0.0866   1317   0.906     0.221
-#> 16        6             1      962767    0.0552 962767   0.570     0.666
-#> 17        6             2      357474    0.0567 357474   0.615     0.658
-#> 18        6             3      525708    0.0859 525708   0.657     0.663
-#> # ℹ 4 more variables: feature3 <dbl>, feature4 <dbl>, feature5 <dbl>,
-#> #   feature6 <dbl>
-```
-
-``` r
-# some other matches to our specific case
-
-matched_controls  %>%
-  filter(.case_id == 1) %>% 
-  filter(.control_id != 1)  %>%
-  glimpse()
-#> Rows: 2
-#> Columns: 11
-#> $ .case_id      <int> 1, 1
-#> $ .match_number <int> 2, 3
-#> $ .control_id   <int> 691262, 76433
-#> $ .distance     <dbl> 30.30125, 30.43783
-#> $ id            <int> 691262, 76433
-#> $ feature1      <dbl> 0.3393778, 0.8669929
-#> $ feature2      <dbl> 0.770241, 0.273940
-#> $ feature3      <dbl> 0.1178485, -0.3907810
-#> $ feature4      <dbl> 2.061757, 1.346799
-#> $ feature5      <dbl> 0.9276151, 0.6046106
-#> $ feature6      <dbl> 12, 12
-```
-
-``` r
-the_number_s <- tibble(
-  numer = c(0,0,0,0),
-  denom = c(0,0,0,0),
-  ratio = c(sqrt(2), exp(1), pi, (1 + sqrt(5))/2 ),
-  rational = c(0,0,0,0),
-  label = c("sqrt(2)", "exp(1)", "pi", "(1 + sqrt(5))/2")
-  )
-```
-
-``` r
-k <- 4
-
-numer <- (10^(k-1)):(10^k)
-denom <- (10^((k-1)-1)):(10^(k-1))
-search <- expand.grid(numer=numer, denom=numer)
-
-w <- k
-
-w <- w-1
-
-while(w > 0){
-  numer_w <- (10^(w-1)):(10^w)
-  denom_w <- (10^((w-1)-1)):(10^(w-1))
-  search_w <- expand.grid(numer=numer_w, denom=denom_w)
-  
-  search <- search |>
-    dplyr::bind_rows(search_w)
-  
-  w <- w -1
-}
-```
-
-``` r
-Rational_Search <- search |>
-  dplyr::mutate(ratio = numer/denom) |>
-  mutate(rational = 0)
-```
-
-``` r
-matched_rationals <- nn2_tibble(
-  the_number_s, Rational_Search,
-  num_neighbors = 4,
-  features = c("ratio", 'rational'),
-  debug=TRUE
-)
-#> Called from: nn2_tibble(the_number_s, Rational_Search, num_neighbors = 4, 
-#>     features = c("ratio", "rational"), debug = TRUE)
-#> debug: n_cases <- nrow(case)
-#> debug: n_controls <- nrow(control)
-#> debug: all_data <- bind_rows(case, control)
-#> debug: all_data.features <- all_data %>% select(all_of(features))
-#> debug: all_data.M <- model.matrix(~., data = all_data.features)[, -1]
-#> debug: case_data.M <- all_data.M[1:n_cases, ]
-#> debug: control_data.M <- all_data.M[(n_cases + 1):(n_cases + n_controls), 
-#>     ]
-#> debug: rr_nn2 <- RANN::nn2(data = control_data.M, query = case_data.M, 
-#>     k = num_neighbors, ...)
-#> debug: nn.idx <- rr_nn2$nn.idx
-#> debug: nn_idx_tibble <- as_tibble(nn.idx, .name_repair = "universal", 
-#>     rownames = ".case_id") %>% rename_with(~stringr::str_replace(.x, 
-#>     "...", "nn_"), ) %>% rename(.case_id = nn_se_id) %>% tidyr::pivot_longer(cols = -.case_id, 
-#>     names_to = ".nn", values_to = ".control_id")
-#> New names:
-#> • `` -> `...1`
-#> • `` -> `...2`
-#> • `` -> `...3`
-#> • `` -> `...4`
-#> debug: nn.dists <- rr_nn2$nn.dists
-#> debug: nn_dists_tibble <- as_tibble(nn.dists, .name_repair = "universal", 
-#>     rownames = ".case_id") %>% rename_with(~stringr::str_replace(.x, 
-#>     "...", "nn_"), ) %>% rename(.case_id = nn_se_id) %>% tidyr::pivot_longer(cols = -.case_id, 
-#>     names_to = ".nn", values_to = ".distance")
-#> New names:
-#> • `` -> `...1`
-#> • `` -> `...2`
-#> • `` -> `...3`
-#> • `` -> `...4`
-#> debug: RANN_results <- nn_idx_tibble %>% full_join(nn_dists_tibble, 
-#>     by = c(".case_id", ".nn")) %>% mutate(.case_id = as.integer(.case_id)) %>% 
-#>     rename(.match_number = .nn) %>% mutate(.match_number = as.integer(stringr::str_remove(.match_number, 
-#>     "nn_")), )
-#> debug: matched_controls <- RANN_results %>% left_join(control %>% mutate(.control_id = row_number()), 
-#>     by = c(.control_id = ".control_id"))
-#> debug: return(matched_controls)
-```
-
-``` r
-matched_rationals |>
-  print(n = 12)
-#> # A tibble: 16 × 8
-#>    .case_id .match_number .control_id    .distance numer denom ratio rational
-#>       <int>         <int>       <int>        <dbl> <int> <dbl> <dbl>    <dbl>
-#>  1        1             1    42680861 0.0000000107  8119  5741  1.41        0
-#>  2        1             2    21273120 0.0000000625  4756  3363  1.41        0
-#>  3        1             3    51548239 0.0000000625  9512  6726  1.41        0
-#>  4        1             4    33813483 0.0000000625  6726  4756  1.41        0
-#>  5        2             1    18036167 0.000000110   8163  3003  2.72        0
-#>  6        2             2       10723 0.000000110   2721  1001  2.72        0
-#>  7        2             3     9023445 0.000000110   5442  2002  2.72        0
-#>  8        2             4    22862160 0.000000172   9620  3539  2.72        0
-#>  9        3             1    18469637 0.000000267   9585  3051  3.14        0
-#> 10        3             2    12364829 0.000000267   7455  2373  3.14        0
-#> 11        3             3     9312425 0.000000267   6390  2034  3.14        0
-#> 12        3             4     4225085 0.000000267   4615  1469  3.14        0
-#> # ℹ 4 more rows
-```
+Please note that the tidyRANN project is released with a [Contributor
+Code of
+Conduct](https://github.com/jkylearmstrong/tidyRANN/blob/main/.github/CODE_OF_CONDUCT.md).
+By contributing to this project, you agree to abide by its terms.
