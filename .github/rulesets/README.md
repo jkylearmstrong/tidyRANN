@@ -1,0 +1,31 @@
+# Repository rulesets
+
+Two GitHub rulesets protect `main` and the release tags. They are kept here so they can be reviewed like code. GitHub does not read this folder by itself, so apply any change you make here.
+
+| File | Applies to | What it does |
+|---|---|---|
+| `main-branch.json` | `main` | Changes need a pull request, but no approval, because owners cannot approve their own. The checks below must pass. Force pushes and deleting the branch are blocked. Repository admins can bypass these rules. |
+| `release-tags.json` | tags matching `v*` | New tags can be pushed. Moving or deleting one is blocked for everyone. |
+
+## Required checks
+
+- `secret-scan`
+- `ubuntu-latest (release)`
+- `ubuntu-latest (oldrel-1)`
+- `ubuntu-latest (oldrel-4)`
+- `windows-latest (release)`
+- `test-coverage`
+- `format-check`
+- `pkgdown`
+
+Some checks run but are not required: R devel, because a change in R itself can break it; macOS, because its runners can be queued for a long time; the other older R versions; and Codecov.
+
+If you rename a job, or change the list of R versions, update the names here and apply the ruleset again. Otherwise pull requests wait for a check that no longer exists.
+
+## Applying a change
+
+Find the id of the ruleset with `gh api repos/jkylearmstrong/tidyRANN/rulesets`, and then run:
+
+```sh
+gh api -X PUT repos/jkylearmstrong/tidyRANN/rulesets/<id> --input .github/rulesets/main-branch.json
+```

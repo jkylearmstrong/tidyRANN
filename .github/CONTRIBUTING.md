@@ -40,6 +40,15 @@ See our guide on [how to create a great issue](https://code-review.tidyverse.org
 *  We use [testthat](https://cran.r-project.org/package=testthat) for unit tests. 
    Contributions with test cases included are easier to accept.  
 
+### Checks and merging
+
+Changes reach `main` only through a pull request, and the checks listed in [rulesets](https://github.com/jkylearmstrong/tidyRANN/tree/main/.github/rulesets) must pass first.
+
+## Releases
+
+1.  Open a pull request that sets the new version in `DESCRIPTION` and at the top of `NEWS.md`, and merge it.
+2.  Push a tag from `main` that matches the version, such as `v0.1.0`. This creates the GitHub release. Release tags cannot be moved or deleted.
+
 ## Code of Conduct
 
 Please note that the tidyRANN project is released with a
