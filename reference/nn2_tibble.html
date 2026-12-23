@@ -80,7 +80,8 @@ because the result adds them.</p></dd>
 
 <dt id="arg-features">features<a class="anchor" aria-label="anchor" href="#arg-features"></a></dt>
 <dd><p>A character vector of feature names to be used for matching.
-They must not contain missing values.</p></dd>
+They must not contain missing or infinite values. A feature with the same
+value in every row has no effect on the matches.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -115,8 +116,9 @@ rows as there are controls within the radius.</p>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Factor and character features are expanded with <code><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">stats::model.matrix()</a></code>, so
 two different levels are 1 apart if one of them is the reference level, and
-<code>sqrt(2)</code> apart otherwise. <code><a href="nn2_join.html">nn2_join()</a></code> treats all levels alike. It also
-returns the columns of <code>case</code>, and can standardize the features.</p>
+<code>sqrt(2)</code> apart otherwise. Levels of an ordered factor are always <code>sqrt(2)</code>
+apart. <code><a href="nn2_join.html">nn2_join()</a></code> treats all levels alike. It also returns the columns of
+<code>case</code>, and can standardize the features.</p>
     </div>
 
     <div class="section level2">

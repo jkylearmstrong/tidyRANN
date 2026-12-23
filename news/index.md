@@ -39,8 +39,13 @@
   `.control_id = 0` and a distance of about 1.3e154 for unfilled slots.
 - An empty `case` now gives an empty result instead of matches for cases
   that do not exist.
-- Missing values in `features` now give a clear error instead of
-  “subscript out of bounds”.
+- Missing and infinite values in `features` now give an error that names
+  the features, instead of “subscript out of bounds” or “foreign
+  function call”.
+- It is now an error to name a feature twice, which used to count it
+  twice.
+- Distances between factor levels no longer depend on
+  `options("contrasts")`.
 - `treetype = "bd"` no longer ends the R session when `control` has
   duplicated points.
 - A grouped `control` is now ungrouped first. Its rows used to be

@@ -48,7 +48,8 @@ With `layout = "long"`, it has the columns `.query_id`, `.role`
 (`"query"` or `"neighbor"`), `.neighbor` (0 for the query), `.row_id`
 (row number in the table that the row comes from) and `.distance`, and
 then the columns of the data. Columns whose type differs between the
-tables become character.
+tables become character. The data must not already have columns with the
+names listed here.
 
 ## See also
 

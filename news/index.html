@@ -61,7 +61,9 @@
 <ul><li>New <code>ties</code> and <code>replace</code> arguments. The defaults keep results as they were.</li>
 <li>A radius search (<code>searchtype = "radius"</code>) no longer returns rows with <code>.control_id = 0</code> and a distance of about 1.3e154 for unfilled slots.</li>
 <li>An empty <code>case</code> now gives an empty result instead of matches for cases that do not exist.</li>
-<li>Missing values in <code>features</code> now give a clear error instead of “subscript out of bounds”.</li>
+<li>Missing and infinite values in <code>features</code> now give an error that names the features, instead of “subscript out of bounds” or “foreign function call”.</li>
+<li>It is now an error to name a feature twice, which used to count it twice.</li>
+<li>Distances between factor levels no longer depend on <code>options("contrasts")</code>.</li>
 <li>
 <code>treetype = "bd"</code> no longer ends the R session when <code>control</code> has duplicated points.</li>
 <li>A grouped <code>control</code> is now ungrouped first. Its rows used to be numbered within each group, which returned the wrong controls.</li>

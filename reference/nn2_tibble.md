@@ -38,7 +38,8 @@ nn2_tibble(
 - features:
 
   A character vector of feature names to be used for matching. They must
-  not contain missing values.
+  not contain missing or infinite values. A feature with the same value
+  in every row has no effect on the matches.
 
 - ...:
 
@@ -82,7 +83,8 @@ many rows as there are controls within the radius.
 Factor and character features are expanded with
 [`stats::model.matrix()`](https://rdrr.io/r/stats/model.matrix.html), so
 two different levels are 1 apart if one of them is the reference level,
-and `sqrt(2)` apart otherwise.
+and `sqrt(2)` apart otherwise. Levels of an ordered factor are always
+`sqrt(2)` apart.
 [`nn2_join()`](https://jkylearmstrong.github.io/tidyRANN/reference/nn2_join.md)
 treats all levels alike. It also returns the columns of `case`, and can
 standardize the features.
