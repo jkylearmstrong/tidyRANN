@@ -7,8 +7,7 @@
 
 [![Lifecycle:
 experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
-[![CRAN
-status](https://www.r-pkg.org/badges/version/tidyRANN)](https://CRAN.R-project.org/package=tidyRANN)
+<!-- [![CRAN status](https://www.r-pkg.org/badges/version/tidyRANN)](https://CRAN.R-project.org/package=tidyRANN) -->
 [![R-CMD-check](https://github.com/jkylearmstrong/tidyRANN/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/jkylearmstrong/tidyRANN/actions/workflows/R-CMD-check.yaml)
 [![Codecov test
 coverage](https://codecov.io/gh/jkylearmstrong/tidyRANN/graph/badge.svg)](https://app.codecov.io/gh/jkylearmstrong/tidyRANN)

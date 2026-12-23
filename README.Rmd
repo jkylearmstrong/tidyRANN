@@ -20,13 +20,13 @@ set.seed(42)
 
 <!-- badges: start -->
 [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://lifecycle.r-lib.org/articles/stages.html#experimental)
-[![CRAN status](https://www.r-pkg.org/badges/version/tidyRANN)](https://CRAN.R-project.org/package=tidyRANN)
+<!-- [![CRAN status](https://www.r-pkg.org/badges/version/tidyRANN)](https://CRAN.R-project.org/package=tidyRANN) -->
 [![R-CMD-check](https://github.com/jkylearmstrong/tidyRANN/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/jkylearmstrong/tidyRANN/actions/workflows/R-CMD-check.yaml)
 [![Codecov test coverage](https://codecov.io/gh/jkylearmstrong/tidyRANN/graph/badge.svg)](https://app.codecov.io/gh/jkylearmstrong/tidyRANN)
 <!-- badges: end -->
 
 tidyRANN provides tidy wrappers for [RANN](https://cran.r-project.org/package=RANN),
-a fast nearest neighbor search built on the ANN library. You pass in data frames
+a fast nearest neighbor search built on the [ANN](https://www.cs.umd.edu/~mount/ANN/) library. You pass in data frames
 and get back a tibble with one row per match.
 
 | Function | What it does |
