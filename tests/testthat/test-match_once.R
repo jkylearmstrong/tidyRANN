@@ -90,7 +90,7 @@ test_that("running out of rows gives a warning, but not with a radius", {
   controls <- data.frame(x = c(1.1, 2.2))
   expect_warning(
     res <- nn2_join(cases, controls, by = "x", replace = FALSE, type = "left"),
-    "2 queries got fewer than 1 neighbor"
+    "2 queries got no neighbor"
   )
   expect_equal(res$x.y, c(1.1, 2.2, NA, NA))
   expect_no_warning(

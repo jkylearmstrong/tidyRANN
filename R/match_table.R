@@ -23,6 +23,7 @@
 #'   or `"neighbor"`), `.neighbor` (0 for the query), `.row_id` (row number in
 #'   the table that the row comes from) and `.distance`, and then the columns of
 #'   the data. Columns whose type differs between the tables become character.
+#'   The data must not already have columns with the names listed here.
 #' @seealso [autoplot()][autoplot.nn2_fit] to plot the matches.
 #' @export
 #' @examples
@@ -48,6 +49,9 @@ match_table <- function(x, newdata = NULL, layout = c("wide", "long")) {
   if (layout == "wide") {
     match_table_wide(matches, query, x$data, cols)
   } else {
+    added <- c(".query_id", ".role", ".neighbor", ".row_id", ".distance")
+    check_reserved(x$data, added, "match_table", "data")
+    check_reserved(query, added, "match_table", "newdata")
     match_table_long(matches, query, x$data, cols)
   }
 }

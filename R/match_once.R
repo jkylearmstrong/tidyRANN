@@ -109,11 +109,20 @@ find_matches <- function(
   n_short <- sum(tabulate(out$.query_id, nrow(query)) < k)
   is_radius <- startsWith("radius", c(list(...)$searchtype, "standard")[1])
   if (n_short > 0 && !is_radius) {
+    if (k == 1) {
+      shortage <- "{n_short} quer{?y/ies} got no neighbor"
+      hint <- "Use {.code replace = TRUE} to let queries share neighbors."
+    } else {
+      shortage <- "{n_short} quer{?y/ies} got fewer than {k} neighbors"
+      hint <- "Use a smaller {.arg k}, or {.code replace = TRUE}."
+    }
     cli::cli_warn(
       c(
-        "{n_short} quer{?y/ies} got fewer than {k} neighbor{?s}, because there
-        were not enough rows to use each one only once.",
-        i = "Use a smaller {.arg k}, or {.code replace = TRUE}."
+        paste0(
+          shortage,
+          ", because there were not enough rows to use each one only once."
+        ),
+        i = hint
       ),
       call = call
     )

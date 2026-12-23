@@ -35,6 +35,8 @@ nn2_fit <- function(
   ...
 ) {
   check_data_frame(data, "data")
+  check_k(k)
+  check_radius(radius)
   check_flag(scale, "scale")
   check_flag(replace, "replace")
   ties <- rlang::arg_match(ties)
@@ -144,12 +146,12 @@ augment.nn2_fit <- function(x, newdata = NULL, ...) {
   } else {
     tibble::as_tibble(dplyr::ungroup(newdata))
   }
-  clash <- intersect(names(rows), added)
-  if (length(clash) > 0) {
-    cli::cli_abort(
-      "The data already has columns that {.fn augment} adds: {.var {clash}}."
-    )
-  }
+  check_reserved(
+    rows,
+    added,
+    "augment",
+    if (is.null(newdata)) "data" else "newdata"
+  )
 
   matches <- tidy(x, newdata = newdata)
   n <- nrow(rows)

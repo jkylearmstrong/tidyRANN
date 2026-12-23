@@ -85,3 +85,8 @@ test_that("printing shows the settings", {
     "Rows: +150.*Sepal.Length, Sepal.Width.*k: +5.*Radius: +2.*Scaled: +no"
   )
 })
+
+test_that("a bad k or radius is reported when the search is set up", {
+  expect_error(nn2_fit(iris, k = 0), "`k`")
+  expect_error(nn2_fit(iris, radius = -1), "`radius`")
+})

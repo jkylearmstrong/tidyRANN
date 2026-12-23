@@ -5,14 +5,19 @@
 #'
 #' Factor and character features are expanded with [stats::model.matrix()], so
 #' two different levels are 1 apart if one of them is the reference level, and
-#' `sqrt(2)` apart otherwise. [nn2_join()] treats all levels alike. It also
-#' returns the columns of `case`, and can standardize the features.
+#' `sqrt(2)` apart otherwise. Levels of an ordered factor are always `sqrt(2)`
+#' apart. [nn2_join()] treats all levels alike. It also returns the columns of
+#' `case`, and can standardize the features.
 #'
 #' @param case A data frame containing the case data.
-#' @param control A data frame containing the control data.
-#' @param num_neighbors The number of nearest neighbors to find.
+#' @param control A data frame containing the control data. It must not have
+#'   columns named `.case_id`, `.match_number`, `.control_id` or `.distance`,
+#'   which are added to the result.
+#' @param num_neighbors The number of nearest neighbors to find, as a whole
+#'   number.
 #' @param features A character vector of feature names to be used for matching.
-#'   They must not contain missing values.
+#'   They must not contain missing or infinite values. A feature with the same
+#'   value in every row has no effect on the matches.
 #' @param ... Additional arguments to be passed to the [RANN::nn2()] function.
 #' @param ties What to do when controls are tied for the last of the
 #'   `num_neighbors` places. The default, `"any"`, leaves the choice to
@@ -67,16 +72,19 @@ nn2_tibble <- function(
   }
   check_columns(case, features, "case")
   check_columns(control, features, "control")
+  check_unique(features, "features")
+  added <- c(".case_id", ".match_number", ".control_id", ".distance")
+  check_reserved(control, added, "nn2_tibble", "control")
 
   n_cases <- nrow(case)
   n_controls <- nrow(control)
   if (n_controls == 0) {
     cli::cli_abort("{.arg control} must have at least one row.")
   }
-  if (!is_number(num_neighbors) || num_neighbors < 1) {
+  if (!is_count(num_neighbors)) {
     cli::cli_abort("{.arg num_neighbors} must be a positive whole number.")
   }
-  if (num_neighbors >= n_controls + 1) {
+  if (num_neighbors > n_controls) {
     cli::cli_abort(
       "{.arg num_neighbors} is {num_neighbors}, but {.arg control} only has
       {n_controls} row{?s}."
@@ -86,19 +94,18 @@ nn2_tibble <- function(
   case <- tibble::as_tibble(dplyr::ungroup(case))
   control <- tibble::as_tibble(dplyr::ungroup(control))
   all_features <- dplyr::bind_rows(case[features], control[features])
-  if (anyNA(all_features)) {
+  is_bad <- vapply(
+    all_features,
+    function(x) anyNA(x) || (is.numeric(x) && any(is.infinite(x))),
+    logical(1)
+  )
+  if (any(is_bad)) {
     cli::cli_abort(
-      "{.arg features} must not contain missing values in {.arg case} or
-      {.arg control}."
+      "{.arg features} must not contain missing or infinite values in
+      {.arg case} or {.arg control}. Check {.var {features[is_bad]}}."
     )
   }
-
-  # Expand both tables together, so that they get the same dummy variables
-  all_matrix <- stats::model.matrix(~., data = all_features)
-  all_matrix <- all_matrix[,
-    colnames(all_matrix) != "(Intercept)",
-    drop = FALSE
-  ]
+  all_matrix <- expand_features(all_features)
 
   if (n_cases == 0) {
     matches <- empty_neighbors()
@@ -112,11 +119,29 @@ nn2_tibble <- function(
       ...
     )
   }
-  names(matches) <- c(".case_id", ".match_number", ".control_id", ".distance")
+  names(matches) <- added
 
   dplyr::left_join(
     matches,
     dplyr::mutate(control, .control_id = dplyr::row_number()),
     by = ".control_id"
   )
+}
+
+# Expand factor and character columns into dummy variables. `data` holds the
+# rows of both tables, so that they get the same ones.
+expand_features <- function(data) {
+  # `model.matrix()` cannot expand a column with a single level. Such a column
+  # adds nothing to any distance, and neither does a column of zeros.
+  is_single <- vapply(
+    data,
+    function(x) (is.factor(x) || is.character(x)) && nlevels(factor(x)) < 2,
+    logical(1)
+  )
+  data[is_single] <- 0
+
+  # The distances should not depend on the options of the session
+  rlang::local_options(contrasts = c("contr.treatment", "contr.poly"))
+  out <- stats::model.matrix(~., data = data)
+  out[, colnames(out) != "(Intercept)", drop = FALSE]
 }

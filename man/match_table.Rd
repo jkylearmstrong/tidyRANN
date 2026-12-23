@@ -34,6 +34,7 @@ With \code{layout = "long"}, it has the columns \code{.query_id}, \code{.role} (
 or \code{"neighbor"}), \code{.neighbor} (0 for the query), \code{.row_id} (row number in
 the table that the row comes from) and \code{.distance}, and then the columns of
 the data. Columns whose type differs between the tables become character.
+The data must not already have columns with the names listed here.
 }
 \description{
 \code{match_table()} runs the search set up by \code{\link[=nn2_fit]{nn2_fit()}} and lays out the values
