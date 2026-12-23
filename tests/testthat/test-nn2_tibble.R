@@ -130,10 +130,9 @@ test_that("bad arguments give a clear error", {
   expect_error(nn2_tibble(control, control, 1), "`features`")
   expect_error(nn2_tibble(control, control, 1, "z"), "`z`")
   expect_error(nn2_tibble(control, control[0, ], 1, "x"), "at least one row")
-  for (n in list(0, 2.5, NA, 1:2, "1")) {
+  for (n in list(0, NA, 1:2, "1")) {
     expect_error(nn2_tibble(control, control, n, "x"), "whole number")
   }
-  expect_error(nn2_tibble(control, control, 5, "x"), "only has 4 rows")
   expect_error(nn2_tibble(control, control, 1, c("x", "x")), "more than once")
 })
 
@@ -162,19 +161,39 @@ test_that("a level found in only one of the tables still counts", {
   expect_equal(res$.distance, 1)
 })
 
-test_that("control cannot have the columns that are added", {
-  for (col in c(".case_id", ".match_number", ".control_id", ".distance")) {
-    clash <- control
-    clash[[col]] <- 1
-    expect_error(nn2_tibble(control, clash, 1, "x"), col, fixed = TRUE)
-    # Those of `case` are not returned, so they do no harm
-    expect_no_error(nn2_tibble(clash, control, 1, "x"))
-  }
-})
-
 test_that("distances do not depend on the contrasts option", {
   cases <- data.frame(g = "b")
   expected <- nn2_tibble(cases, control, 4, "g", ties = "first")
   rlang::local_options(contrasts = c("contr.sum", "contr.poly"))
   expect_equal(nn2_tibble(cases, control, 4, "g", ties = "first"), expected)
+})
+
+test_that("a category with a single value does not affect the matches", {
+  case <- data.frame(x = c(1, 3), sex = "F", site = factor("A"))
+  pool <- data.frame(x = 1:4, sex = "F", site = factor("A"))
+  expect_equal(
+    nn2_tibble(case, pool, 2, c("x", "sex", "site"), ties = "first"),
+    nn2_tibble(case, pool, 2, "x", ties = "first")
+  )
+  # Every control is equally far when nothing varies
+  res <- nn2_tibble(case, pool, 2, "sex", ties = "first")
+  expect_equal(res$.control_id, c(1L, 2L, 1L, 2L))
+  expect_equal(res$.distance, rep(0, 4))
+})
+
+test_that("columns of control that clash with the result are an error", {
+  for (col in c(".case_id", ".match_number", ".control_id", ".distance")) {
+    clash <- control
+    clash[[col]] <- 1
+    expect_error(nn2_tibble(control, clash, 1, "x"), col, fixed = TRUE)
+  }
+  # The columns of case are not returned, so they cannot clash
+  case <- data.frame(x = 1, .distance = 5)
+  expect_equal(nn2_tibble(case, control, 1, "x")$.distance, 0)
+})
+
+test_that("num_neighbors must be a whole number", {
+  expect_error(nn2_tibble(control, control, 2.5, "x"), "whole number")
+  expect_equal(nrow(nn2_tibble(control, control, 4, "x")), 16)
+  expect_error(nn2_tibble(control, control, 5, "x"), "only has 4 rows")
 })

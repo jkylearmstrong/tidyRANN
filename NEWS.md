@@ -26,23 +26,24 @@
   not exist.
 * Missing and infinite values in `features` now give an error that names the
   features, instead of "subscript out of bounds" or "foreign function call".
-* A factor or character feature with a single value, such as sex in an
-  all-female cohort, no longer fails with an error about contrasts. It has no
-  effect on the matches.
-* It is now an error if `control` already has a `.case_id`, `.match_number`,
-  `.control_id` or `.distance` column. The first, second and last used to be
-  renamed in the result, and `.control_id` was overwritten.
-* `num_neighbors` must be a whole number. 2.5 used to be treated as 2.
 * It is now an error to name a feature twice, which used to count it twice.
 * Distances between factor levels no longer depend on `options("contrasts")`.
 * `treetype = "bd"` no longer ends the R session when `control` has duplicated
   points.
 * A grouped `control` is now ungrouped first. Its rows used to be numbered within
   each group, which returned the wrong controls.
+* A factor or character feature with a single value, such as the sex of an
+  all-female cohort, no longer fails with an error about contrasts.
+* A `control` with a column called `.case_id`, `.match_number`, `.control_id` or
+  `.distance` is now an error. The columns of the result used to be renamed or
+  overwritten without a warning.
+* `num_neighbors` must now be a whole number. 2.5 used to be treated as 2.
 
 ## Documentation
 
-* New vignettes: `vignette("tidyRANN")` and `vignette("choosing-settings")`.
+* New vignettes: `vignette("tidyRANN")`, `vignette("choosing-settings")` and
+  `vignette("case-control")`, a matched case-control study.
+* New `admissions` data, with 5,000 simulated patients.
 
 ## Dependencies
 

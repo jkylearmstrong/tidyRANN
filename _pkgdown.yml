@@ -20,3 +20,6 @@ reference:
 - title: Work with RANN output
   contents:
   - tidy_nn2
+- title: Example data
+  contents:
+  - admissions

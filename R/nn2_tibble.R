@@ -12,9 +12,8 @@
 #' @param case A data frame containing the case data.
 #' @param control A data frame containing the control data. It must not have
 #'   columns named `.case_id`, `.match_number`, `.control_id` or `.distance`,
-#'   which are added to the result.
-#' @param num_neighbors The number of nearest neighbors to find, as a whole
-#'   number.
+#'   because the result adds them.
+#' @param num_neighbors The number of nearest neighbors to find, a whole number.
 #' @param features A character vector of feature names to be used for matching.
 #'   They must not contain missing or infinite values. A feature with the same
 #'   value in every row has no effect on the matches.

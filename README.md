@@ -175,6 +175,7 @@ Set `replace = FALSE` to use each control at most once.
 
 See `vignette("tidyRANN")` for more, and `vignette("choosing-settings")`
 for help with scaling, `k`, `radius`, ties and replacement.
+`vignette("case-control")` works through a matched case-control study.
 
 ## Code of conduct
 

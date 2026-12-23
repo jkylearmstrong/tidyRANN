@@ -20,10 +20,9 @@ nn2_tibble(
 
 \item{control}{A data frame containing the control data. It must not have
 columns named \code{.case_id}, \code{.match_number}, \code{.control_id} or \code{.distance},
-which are added to the result.}
+because the result adds them.}
 
-\item{num_neighbors}{The number of nearest neighbors to find, as a whole
-number.}
+\item{num_neighbors}{The number of nearest neighbors to find, a whole number.}
 
 \item{features}{A character vector of feature names to be used for matching.
 They must not contain missing or infinite values. A feature with the same
