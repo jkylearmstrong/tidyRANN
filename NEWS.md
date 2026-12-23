@@ -1,0 +1,25 @@
+# tidyRANN 0.0.1.9000
+
+## New functions
+
+* `nn2_neighbors()` finds nearest neighbours between data frames, or within one,
+  and returns one row per match. Columns are chosen with tidy-select, and it
+  supports radius searches and standardisation.
+* `nn2_join()` joins two data frames by nearest neighbour.
+* `tidy_nn2()` turns the raw output of `RANN::nn2()` into a tibble.
+
+## Changes to `nn2_tibble()`
+
+* A radius search (`searchtype = "radius"`) no longer returns rows with
+  `.control_id = 0` and a distance of about 1.3e154 for unfilled slots.
+* An empty `case` now gives an empty result instead of matches for cases that do
+  not exist.
+* Missing values in `features` now give a clear error instead of "subscript out
+  of bounds".
+* A grouped `control` is now ungrouped first. Its rows used to be numbered within
+  each group, which returned the wrong controls.
+
+## Dependencies
+
+* purrr, stringr and tidyr are no longer imported, and tidymodels and tidyverse
+  are no longer suggested. tidyselect is now imported.

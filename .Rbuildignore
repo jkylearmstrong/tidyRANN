@@ -7,3 +7,5 @@
 ^docs$
 ^pkgdown$
 _Build_pkg.R
+^doc$
+^Meta$
