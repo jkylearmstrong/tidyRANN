@@ -1,6 +1,6 @@
 # Repository rulesets
 
-Two GitHub rulesets protect `main` and the release tags. They are kept here so they can be reviewed like code. GitHub does not read this folder by itself, so apply any change you make here.
+Two GitHub rulesets protect `main` and the release tags. They are kept here so they can be reviewed like code. GitHub does not read this folder by itself, so import them once, and apply any change you make here.
 
 | File | Applies to | What it does |
 |---|---|---|
@@ -22,9 +22,11 @@ Some checks run but are not required: R devel, because a change in R itself can 
 
 If you rename a job, or change the list of R versions, update the names here and apply the ruleset again. Otherwise pull requests wait for a check that no longer exists.
 
-## Applying a change
+## Applying them
 
-Find the id of the ruleset with `gh api repos/jkylearmstrong/tidyRANN/rulesets`, and then run:
+To add a ruleset for the first time, open **Settings > Rules > Rulesets**, choose **New ruleset > Import a ruleset**, pick the JSON file, and click **Create**.
+
+To change one that exists, find its id of the ruleset with `gh api repos/jkylearmstrong/tidyRANN/rulesets`, and then run:
 
 ```sh
 gh api -X PUT repos/jkylearmstrong/tidyRANN/rulesets/<id> --input .github/rulesets/main-branch.json
