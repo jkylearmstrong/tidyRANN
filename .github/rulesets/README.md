@@ -26,7 +26,7 @@ If you rename a job, or change the list of R versions, update the names here and
 
 To add a ruleset for the first time, open **Settings > Rules > Rulesets**, choose **New ruleset > Import a ruleset**, pick the JSON file, and click **Create**.
 
-To change one that exists, find its id of the ruleset with `gh api repos/jkylearmstrong/tidyRANN/rulesets`, and then run:
+To change one that exists, find its id with `gh api repos/jkylearmstrong/tidyRANN/rulesets`, and then run:
 
 ```sh
 gh api -X PUT repos/jkylearmstrong/tidyRANN/rulesets/<id> --input .github/rulesets/main-branch.json
