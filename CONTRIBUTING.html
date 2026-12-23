@@ -61,7 +61,16 @@
 <li><p>We use <a href="https://cran.r-project.org/package=roxygen2" class="external-link">roxygen2</a>, with <a href="https://cran.r-project.org/web/packages/roxygen2/vignettes/rd-formatting.html" class="external-link">Markdown syntax</a>, for documentation.</p></li>
 <li><p>We use <a href="https://cran.r-project.org/package=testthat" class="external-link">testthat</a> for unit tests. Contributions with test cases included are easier to accept.</p></li>
 </ul></div>
+<div class="section level3">
+<h3 id="checks-and-merging">Checks and merging<a class="anchor" aria-label="anchor" href="#checks-and-merging"></a></h3>
+<p>Changes reach <code>main</code> only through a pull request, and the checks listed in <a href="https://github.com/jkylearmstrong/tidyRANN/tree/main/.github/rulesets" class="external-link">rulesets</a> must pass first.</p>
 </div>
+</div>
+<div class="section level2">
+<h2 id="releases">Releases<a class="anchor" aria-label="anchor" href="#releases"></a></h2>
+<ol style="list-style-type: decimal"><li>Open a pull request that sets the new version in <code>DESCRIPTION</code> and at the top of <code>NEWS.md</code>, and merge it.</li>
+<li>Push a tag from <code>main</code> that matches the version, such as <code>v0.1.0</code>. This creates the GitHub release. Release tags cannot be moved or deleted.</li>
+</ol></div>
 <div class="section level2">
 <h2 id="code-of-conduct">Code of Conduct<a class="anchor" aria-label="anchor" href="#code-of-conduct"></a></h2>
 <p>Please note that the tidyRANN project is released with a <a href="CODE_OF_CONDUCT.html">Contributor Code of Conduct</a>. By contributing to this project you agree to abide by its terms.</p>
