@@ -73,7 +73,7 @@ nn2_tibble <- function(case, control, num_neighbors, features, ..., .debug = FAL
   if (n_cases == 0) {
     RANN_results <- empty_neighbors()
   } else {
-    RANN_results <- tidy_nn2(RANN::nn2(
+    RANN_results <- tidy_nn2(run_nn2(
       data = control_data.M,
       query = case_data.M,
       k = as.integer(num_neighbors),

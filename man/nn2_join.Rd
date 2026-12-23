@@ -37,7 +37,8 @@ standard deviation it has in \code{y}.}
 \item{suffix}{Suffixes that tell apart columns that appear in both tables.}
 
 \item{...}{Other arguments passed to \code{\link[RANN:nn2]{RANN::nn2()}}: \code{treetype}, \code{searchtype}
-and \code{eps}.}
+and \code{eps}. \code{treetype = "bd"} is an error if the points searched contain
+duplicates, because it would crash R.}
 }
 \value{
 A tibble with all columns of \code{x}, all columns of \code{y}, and:

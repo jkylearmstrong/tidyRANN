@@ -16,12 +16,13 @@ tidyRANN provides tidy wrappers for
 neighbour search built on the ANN library. You pass in data frames and
 get back a tibble with one row per match.
 
-| Function          | What it does                                            |
-|-------------------|---------------------------------------------------------|
+| Function | What it does |
+|----|----|
 | `nn2_neighbors()` | Finds neighbours between two data frames, or within one |
-| `nn2_join()`      | Joins two data frames by nearest neighbour              |
-| `nn2_tibble()`    | Matches cases to their nearest controls                 |
-| `tidy_nn2()`      | Turns the raw output of `RANN::nn2()` into a tibble     |
+| `nn2_join()` | Joins two data frames by nearest neighbour |
+| `nn2_fit()` | Sets up a search for `tidy()`, `augment()` and `glance()` |
+| `nn2_tibble()` | Matches cases to their nearest controls |
+| `tidy_nn2()` | Turns the raw output of `RANN::nn2()` into a tibble |
 
 ## Installation
 
@@ -76,6 +77,39 @@ nn2_join(homes, shops, by = c("east", "north"), k = 1)
 #> 1     1      1       1 A          0       0         1      1.41
 #> 2     2      6       4 B          5       5         1      1.41
 #> 3     3     30      30 B          5       5         1     35.4
+```
+
+## Use broom verbs
+
+`nn2_fit()` stores a table and the settings of a search. `tidy()` then
+gives one row per match, `augment()` adds a summary to each original
+row, and `glance()` describes the whole search in one row:
+
+``` r
+fit <- nn2_fit(iris, cols = -Species, k = 3, scale = TRUE)
+
+augment(fit)
+#> # A tibble: 150 × 9
+#>    Sepal.Length Sepal.Width Petal.Length Petal.Width Species .n_neighbors
+#>           <dbl>       <dbl>        <dbl>       <dbl> <fct>          <int>
+#>  1          5.1         3.5          1.4         0.2 setosa             3
+#>  2          4.9         3            1.4         0.2 setosa             3
+#>  3          4.7         3.2          1.3         0.2 setosa             3
+#>  4          4.6         3.1          1.5         0.2 setosa             3
+#>  5          5           3.6          1.4         0.2 setosa             3
+#>  6          5.4         3.9          1.7         0.4 setosa             3
+#>  7          4.6         3.4          1.4         0.3 setosa             3
+#>  8          5           3.4          1.5         0.2 setosa             3
+#>  9          4.4         2.9          1.4         0.2 setosa             3
+#> 10          4.9         3.1          1.5         0.1 setosa             3
+#> # ℹ 140 more rows
+#> # ℹ 3 more variables: .nearest_id <int>, .nearest_distance <dbl>,
+#> #   .mean_distance <dbl>
+glance(fit)
+#> # A tibble: 1 × 7
+#>    nobs n_features     k radius scale mean_nearest_distance max_nearest_distance
+#>   <int>      <int> <int>  <dbl> <lgl>                 <dbl>                <dbl>
+#> 1   150          4     3     NA TRUE                  0.307                 1.39
 ```
 
 ## Match cases to controls

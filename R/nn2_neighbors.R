@@ -28,7 +28,8 @@
 #' @param exclude_self If `TRUE`, a row is not returned as its own neighbour.
 #'   This only applies when `query` is `NULL`.
 #' @param ... Other arguments passed to [RANN::nn2()]: `treetype`, `searchtype`
-#'   and `eps`.
+#'   and `eps`. `treetype = "bd"` is an error if the points searched contain
+#'   duplicates, because it would crash R.
 #' @return A tibble with columns `.query_id`, `.neighbor`, `.data_id` and
 #'   `.distance`, as described in [tidy_nn2()].
 #' @seealso [nn2_join()] to get the matched rows themselves.
@@ -50,12 +51,7 @@ nn2_neighbors <- function(data, query = NULL, cols = dplyr::everything(),
   if (!is.null(query)) check_data_frame(query, "query")
   check_flag(exclude_self, "exclude_self")
 
-  cols <- names(tidyselect::eval_select(
-    rlang::enquo(cols), data, allow_rename = FALSE
-  ))
-  if (length(cols) == 0) {
-    rlang::abort("`cols` must select at least one column.")
-  }
+  cols <- select_columns(data, rlang::enquo(cols))
   if (!is.null(query)) check_columns(query, cols, "query")
 
   search_neighbors(
@@ -111,7 +107,7 @@ search_neighbors <- function(data, query, n_data, k, radius, scale,
     args$searchtype <- "radius"
     args$radius <- radius
   }
-  out <- tidy_nn2(do.call(RANN::nn2, args))
+  out <- tidy_nn2(do.call(run_nn2, c(args, call = call)))
 
   if (exclude_self) {
     out <- out[out$.data_id != out$.query_id, ]
@@ -127,6 +123,32 @@ search_neighbors <- function(data, query, n_data, k, radius, scale,
     ))
   }
   out
+}
+
+# Call `RANN::nn2()`, but stop first where it would crash the R session: building
+# a bd tree on duplicated points recurses until the C stack overflows (seen with
+# RANN 2.6.3).
+run_nn2 <- function(data, query, k, treetype = "kd", ..., call = rlang::caller_env()) {
+  if (startsWith("bd", treetype[1]) && anyDuplicated(data)) {
+    rlang::abort(
+      c(
+        "`treetype = \"bd\"` cannot be used on data with duplicated points.",
+        i = "Use the default `treetype = \"kd\"`, or remove the duplicates."
+      ),
+      call = call
+    )
+  }
+  RANN::nn2(data = data, query = query, k = k, treetype = treetype, ...)
+}
+
+select_columns <- function(data, cols, call = rlang::caller_env()) {
+  selected <- names(tidyselect::eval_select(
+    cols, data, allow_rename = FALSE, error_call = call
+  ))
+  if (length(selected) == 0) {
+    rlang::abort("`cols` must select at least one column.", call = call)
+  }
+  selected
 }
 
 empty_neighbors <- function() {

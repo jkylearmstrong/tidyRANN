@@ -6,6 +6,8 @@
   and returns one row per match. Columns are chosen with tidy-select, and it
   supports radius searches and standardisation.
 * `nn2_join()` joins two data frames by nearest neighbour.
+* `nn2_fit()` stores a table and the settings of a search, with broom-style
+  `tidy()`, `augment()` and `glance()` methods.
 * `tidy_nn2()` turns the raw output of `RANN::nn2()` into a tibble.
 
 ## Changes to `nn2_tibble()`
@@ -16,10 +18,12 @@
   not exist.
 * Missing values in `features` now give a clear error instead of "subscript out
   of bounds".
+* `treetype = "bd"` now gives an error when `control` has duplicated points,
+  because `RANN::nn2()` crashes R in that case.
 * A grouped `control` is now ungrouped first. Its rows used to be numbered within
   each group, which returned the wrong controls.
 
 ## Dependencies
 
 * purrr, stringr and tidyr are no longer imported, and tidymodels and tidyverse
-  are no longer suggested. tidyselect is now imported.
+  are no longer suggested. generics and tidyselect are now imported.
