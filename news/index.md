@@ -45,13 +45,23 @@
   duplicated points.
 - A grouped `control` is now ungrouped first. Its rows used to be
   numbered within each group, which returned the wrong controls.
+- A factor or character feature with a single value, such as the sex of
+  an all-female cohort, no longer fails with an error about contrasts.
+- A `control` with a column called `.case_id`, `.match_number`,
+  `.control_id` or `.distance` is now an error. The columns of the
+  result used to be renamed or overwritten without a warning.
+- `num_neighbors` must now be a whole number. 2.5 used to be treated as
+  2.
 
 ### Documentation
 
 - New vignettes:
-  [`vignette("tidyRANN")`](https://jkylearmstrong.github.io/tidyRANN/articles/tidyRANN.md)
+  [`vignette("tidyRANN")`](https://jkylearmstrong.github.io/tidyRANN/articles/tidyRANN.md),
+  [`vignette("choosing-settings")`](https://jkylearmstrong.github.io/tidyRANN/articles/choosing-settings.md)
   and
-  [`vignette("choosing-settings")`](https://jkylearmstrong.github.io/tidyRANN/articles/choosing-settings.md).
+  [`vignette("case-control")`](https://jkylearmstrong.github.io/tidyRANN/articles/case-control.md),
+  a matched case-control study.
+- New `admissions` data, with 5,000 simulated patients.
 
 ### Dependencies
 

@@ -33,3 +33,8 @@
   Turn raw
   [`RANN::nn2()`](https://jefferislab.github.io/RANN/reference/nn2.html)
   output into a tibble
+
+## Example data
+
+- [`admissions`](https://jkylearmstrong.github.io/tidyRANN/reference/admissions.md)
+  : Simulated hospital admissions

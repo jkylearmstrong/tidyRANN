@@ -27,11 +27,13 @@ nn2_tibble(
 
 - control:
 
-  A data frame containing the control data.
+  A data frame containing the control data. It must not have columns
+  named `.case_id`, `.match_number`, `.control_id` or `.distance`,
+  because the result adds them.
 
 - num_neighbors:
 
-  The number of nearest neighbors to find.
+  The number of nearest neighbors to find, a whole number.
 
 - features:
 

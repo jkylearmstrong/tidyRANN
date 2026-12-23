@@ -35,7 +35,8 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="articles/choosing-settings.html">Choosing settings</a></li>
+<li><a class="dropdown-item" href="articles/case-control.html">Example: a matched case-control study</a></li>
+    <li><a class="dropdown-item" href="articles/choosing-settings.html">Choosing settings</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="news/index.html">Changelog</a></li>
@@ -57,7 +58,7 @@
 </h1></div>
 <!-- badges: start -->
 
-<p>tidyRANN provides tidy wrappers for <a href="https://cran.r-project.org/package=RANN" class="external-link">RANN</a>, a fast nearest neighbor search built on the ANN library. You pass in data frames and get back a tibble with one row per match.</p>
+<p>tidyRANN provides tidy wrappers for <a href="https://cran.r-project.org/package=RANN" class="external-link">RANN</a>, a fast nearest neighbor search built on the <a href="https://www.cs.umd.edu/~mount/ANN/" class="external-link">ANN</a> library. You pass in data frames and get back a tibble with one row per match.</p>
 <table class="table">
 <colgroup>
 <col width="50%">
@@ -227,7 +228,7 @@
 <span><span class="co">#&gt; 5        2             2       93776    0.0539 93776  61.0  30.2</span></span>
 <span><span class="co">#&gt; 6        2             3       23855    0.0617 23855  60.9  30.1</span></span></code></pre></div>
 <p>Set <code>replace = FALSE</code> to use each control at most once.</p>
-<p>See <code><a href="articles/tidyRANN.html">vignette("tidyRANN")</a></code> for more, and <code><a href="articles/choosing-settings.html">vignette("choosing-settings")</a></code> for help with scaling, <code>k</code>, <code>radius</code>, ties and replacement.</p>
+<p>See <code><a href="articles/tidyRANN.html">vignette("tidyRANN")</a></code> for more, and <code><a href="articles/choosing-settings.html">vignette("choosing-settings")</a></code> for help with scaling, <code>k</code>, <code>radius</code>, ties and replacement. <code><a href="articles/case-control.html">vignette("case-control")</a></code> works through a matched case-control study.</p>
 </div>
 <div class="section level2">
 <h2 id="code-of-conduct">Code of conduct<a class="anchor" aria-label="anchor" href="#code-of-conduct"></a>

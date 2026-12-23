@@ -19,7 +19,8 @@
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/choosing-settings.html">Choosing settings</a></li>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/case-control.html">Example: a matched case-control study</a></li>
+    <li><a class="dropdown-item" href="../articles/choosing-settings.html">Choosing settings</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -64,10 +65,15 @@
 <li>
 <code>treetype = "bd"</code> no longer ends the R session when <code>control</code> has duplicated points.</li>
 <li>A grouped <code>control</code> is now ungrouped first. Its rows used to be numbered within each group, which returned the wrong controls.</li>
+<li>A factor or character feature with a single value, such as the sex of an all-female cohort, no longer fails with an error about contrasts.</li>
+<li>A <code>control</code> with a column called <code>.case_id</code>, <code>.match_number</code>, <code>.control_id</code> or <code>.distance</code> is now an error. The columns of the result used to be renamed or overwritten without a warning.</li>
+<li>
+<code>num_neighbors</code> must now be a whole number. 2.5 used to be treated as 2.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="documentation-0-0-1-9000">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-0-1-9000"></a></h3>
-<ul><li>New vignettes: <code><a href="../articles/tidyRANN.html">vignette("tidyRANN")</a></code> and <code><a href="../articles/choosing-settings.html">vignette("choosing-settings")</a></code>.</li>
+<ul><li>New vignettes: <code><a href="../articles/tidyRANN.html">vignette("tidyRANN")</a></code>, <code><a href="../articles/choosing-settings.html">vignette("choosing-settings")</a></code> and <code><a href="../articles/case-control.html">vignette("case-control")</a></code>, a matched case-control study.</li>
+<li>New <code>admissions</code> data, with 5,000 simulated patients.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="dependencies-0-0-1-9000">Dependencies<a class="anchor" aria-label="anchor" href="#dependencies-0-0-1-9000"></a></h3>
