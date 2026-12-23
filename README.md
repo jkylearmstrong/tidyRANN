@@ -15,8 +15,8 @@ coverage](https://codecov.io/gh/jkylearmstrong/tidyRANN/graph/badge.svg)](https:
 
 tidyRANN provides tidy wrappers for
 [RANN](https://cran.r-project.org/package=RANN), a fast nearest neighbor
-search built on the ANN library. You pass in data frames and get back a
-tibble with one row per match.
+search built on the [ANN](https://www.cs.umd.edu/~mount/ANN/) library.
+You pass in data frames and get back a tibble with one row per match.
 
 | Function | What it does |
 |----|----|
@@ -175,6 +175,7 @@ Set `replace = FALSE` to use each control at most once.
 
 See `vignette("tidyRANN")` for more, and `vignette("choosing-settings")`
 for help with scaling, `k`, `radius`, ties and replacement.
+`vignette("case-control")` works through a matched case-control study.
 
 ## Code of conduct
 

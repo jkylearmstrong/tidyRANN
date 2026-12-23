@@ -9,8 +9,10 @@
 #' returns the columns of `case`, and can standardize the features.
 #'
 #' @param case A data frame containing the case data.
-#' @param control A data frame containing the control data.
-#' @param num_neighbors The number of nearest neighbors to find.
+#' @param control A data frame containing the control data. It must not have
+#'   columns named `.case_id`, `.match_number`, `.control_id` or `.distance`,
+#'   because the result adds them.
+#' @param num_neighbors The number of nearest neighbors to find, a whole number.
 #' @param features A character vector of feature names to be used for matching.
 #'   They must not contain missing values.
 #' @param ... Additional arguments to be passed to the [RANN::nn2()] function.
@@ -68,15 +70,29 @@ nn2_tibble <- function(
   check_columns(case, features, "case")
   check_columns(control, features, "control")
 
+  added <- c(".case_id", ".match_number", ".control_id", ".distance")
+  clash <- intersect(names(control), added)
+  if (length(clash) > 0) {
+    cli::cli_abort(c(
+      "{.arg control} already has columns that {.fn nn2_tibble} adds:
+      {.var {clash}}.",
+      i = "Rename or remove them first."
+    ))
+  }
+
   n_cases <- nrow(case)
   n_controls <- nrow(control)
   if (n_controls == 0) {
     cli::cli_abort("{.arg control} must have at least one row.")
   }
-  if (!is_number(num_neighbors) || num_neighbors < 1) {
+  if (
+    !is_number(num_neighbors) ||
+      num_neighbors < 1 ||
+      num_neighbors != round(num_neighbors)
+  ) {
     cli::cli_abort("{.arg num_neighbors} must be a positive whole number.")
   }
-  if (num_neighbors >= n_controls + 1) {
+  if (num_neighbors > n_controls) {
     cli::cli_abort(
       "{.arg num_neighbors} is {num_neighbors}, but {.arg control} only has
       {n_controls} row{?s}."
@@ -92,6 +108,15 @@ nn2_tibble <- function(
       {.arg control}."
     )
   }
+
+  # `model.matrix()` cannot expand a category with a single level. It is the same
+  # in every row, so it adds nothing to the distance.
+  is_constant <- vapply(
+    all_features,
+    function(x) !is.numeric(x) && length(unique(x)) == 1,
+    logical(1)
+  )
+  all_features[is_constant] <- 0
 
   # Expand both tables together, so that they get the same dummy variables
   all_matrix <- stats::model.matrix(~., data = all_features)
@@ -112,7 +137,7 @@ nn2_tibble <- function(
       ...
     )
   }
-  names(matches) <- c(".case_id", ".match_number", ".control_id", ".distance")
+  names(matches) <- added
 
   dplyr::left_join(
     matches,
