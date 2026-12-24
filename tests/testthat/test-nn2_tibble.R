@@ -66,13 +66,11 @@ test_that("nn2_tibble works", {
   )
 
   expect_identical(nrow(matched_controls), num_neighbors * n_cases)
-  expect_identical(
-    tibble::as_tibble(the_one),
-    matched_controls %>%
-      filter(.case_id == 1 | .control_id == 1) %>%
-      filter(.distance == 0) %>%
-      select(all_of(colnames(the_one)))
-  )
+  exact_match <- matched_controls %>%
+    filter(.case_id == 1 | .control_id == 1) %>%
+    filter(.distance == 0) %>%
+    select(all_of(colnames(the_one)))
+  expect_identical(exact_match, tibble::as_tibble(the_one))
 })
 
 control <- data.frame(x = 1:4, g = c("a", "b", "c", "a"))

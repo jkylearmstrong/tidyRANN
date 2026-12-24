@@ -64,14 +64,7 @@ nn2_tibble <- function(
   check_data_frame(control, "control")
   ties <- rlang::arg_match(ties)
   check_flag(replace, "replace")
-  if (missing(features) || !is.character(features) || length(features) == 0) {
-    cli::cli_abort(
-      "{.arg features} must be a character vector of column names."
-    )
-  }
-  check_columns(case, features, "case")
-  check_columns(control, features, "control")
-  check_unique(features, "features")
+  check_features(features, case, control)
   added <- c(".case_id", ".match_number", ".control_id", ".distance")
   check_reserved(control, added, "nn2_tibble", "control")
 
@@ -85,7 +78,7 @@ nn2_tibble <- function(
   case <- tibble::as_tibble(dplyr::ungroup(case))
   control <- tibble::as_tibble(dplyr::ungroup(control))
   all_features <- dplyr::bind_rows(case[features], control[features])
-  check_features(all_features)
+  check_complete(all_features)
   all_matrix <- expand_features(all_features)
 
   if (n_cases == 0) {
@@ -125,7 +118,24 @@ check_num_neighbors <- function(x, n_controls, call = rlang::caller_env()) {
   }
 }
 
-check_features <- function(data, call = rlang::caller_env()) {
+check_features <- function(
+  features,
+  case,
+  control,
+  call = rlang::caller_env()
+) {
+  if (missing(features) || !is.character(features) || length(features) == 0) {
+    cli::cli_abort(
+      "{.arg features} must be a character vector of column names.",
+      call = call
+    )
+  }
+  check_columns(case, features, "case", call = call)
+  check_columns(control, features, "control", call = call)
+  check_unique(features, "features", call = call)
+}
+
+check_complete <- function(data, call = rlang::caller_env()) {
   is_bad <- vapply(
     data,
     function(x) anyNA(x) || (is.numeric(x) && any(is.infinite(x))),
