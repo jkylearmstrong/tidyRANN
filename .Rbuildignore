@@ -13,3 +13,4 @@
 ^[.]?air[.]toml$
 ^doc$
 ^Meta$
+^CITATION\.cff$

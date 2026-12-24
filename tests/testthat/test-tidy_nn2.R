@@ -3,7 +3,7 @@ test_that("tidy_nn2() keeps queries, ranks and distances aligned", {
     nn.idx = matrix(c(5L, 7L, 6L, 0L), nrow = 2),
     nn.dists = matrix(c(0.1, 0.3, 0.2, 1.34e154), nrow = 2)
   )
-  expect_equal(
+  expect_identical(
     tidy_nn2(raw),
     tibble::tibble(
       .query_id = c(1L, 1L, 2L),

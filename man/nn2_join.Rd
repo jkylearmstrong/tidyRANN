@@ -81,7 +81,7 @@ identical in the columns compared. When they do not all fit within \code{k},
 \item \code{"first"} keeps the rows that come first in the table, so there are never
 more than \code{k} neighbors.
 \item \code{"all"} keeps every row tied for the last place, so there can be more than
-\code{k} neighbors, as with \code{with_ties = TRUE} in \code{\link[dplyr:slice]{dplyr::slice_min()}}.
+\code{k} neighbors, as with \code{with_ties = TRUE} in \code{\link[dplyr:slice_min]{dplyr::slice_min()}}.
 \item \code{"distinct"} counts identical rows as one neighbor and returns the first of
 them, so copies do not use up \code{k}. Ties between rows that differ go to the
 first.

@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: To cite tidyRANN in publications, please use the metadata from this file.
+type: software
+title: "tidyRANN: Tidy Nearest Neighbor Search with 'RANN'"
+abstract: >-
+  Tidy wrappers for the fast nearest neighbor search in the 'RANN' package.
+  Search data frames directly, get the neighbors back as a 'tibble' with one
+  row per match, and join two data frames by nearest neighbor.
+authors:
+  - family-names: Armstrong
+    given-names: J Kyle
+    email: j.kyle.armstrong@gmail.com
+    orcid: https://orcid.org/0000-0002-4269-0121
+license: MIT
+repository-code: https://github.com/jkylearmstrong/tidyRANN
+url: https://jkylearmstrong.github.io/tidyRANN/

@@ -4,7 +4,7 @@
 #' returns a ggplot object, so you can add your own scales, labels and themes.
 #'
 #' @param object An object created by [nn2_fit()].
-#' @inheritParams nn2_fit-methods
+#' @inheritParams tidy.nn2_fit
 #' @param type What to plot:
 #'   * `"matches"`, the default, plots two columns against each other and joins
 #'     each query to its neighbors with a line.
@@ -86,43 +86,54 @@ plot_matches <- function(matches, query, data, vars, background) {
       linewidth = 0.4
     )
 
-  if (is.null(query)) {
-    p <- p +
-      ggplot2::geom_point(
-        data = data,
-        shape = 21,
-        size = 2.4,
-        color = "white",
-        fill = query_color
-      )
-  } else {
-    points <- dplyr::bind_rows(
-      Neighbor = data[is_matched, ],
-      Query = query,
-      .id = "role"
-    )
-    points$role <- factor(points$role, c("Query", "Neighbor"))
-    p <- p +
-      ggplot2::geom_point(
-        ggplot2::aes(fill = .data$role, shape = .data$role),
-        data = points,
-        size = 3,
-        color = "white"
-      ) +
-      ggplot2::scale_fill_manual(
-        name = NULL,
-        values = c(Query = query_color, Neighbor = neighbor_color),
-        drop = FALSE
-      ) +
-      ggplot2::scale_shape_manual(
-        name = NULL,
-        values = c(Query = 24, Neighbor = 21),
-        drop = FALSE
-      )
-  }
+  p <- p +
+    if (is.null(query)) {
+      self_layer(data)
+    } else {
+      role_layers(query, data[is_matched, ])
+    }
   p +
     ggplot2::labs(x = vars[1], y = vars[2]) +
     plot_theme()
+}
+
+# The points of a self search, where every row is both a query and a neighbor
+self_layer <- function(data) {
+  ggplot2::geom_point(
+    data = data,
+    shape = 21,
+    size = 2.4,
+    color = "white",
+    fill = query_color
+  )
+}
+
+# The points of a search with `newdata`, with queries and neighbors told apart
+role_layers <- function(query, neighbors) {
+  points <- dplyr::bind_rows(
+    Neighbor = neighbors,
+    Query = query,
+    .id = "role"
+  )
+  points$role <- factor(points$role, c("Query", "Neighbor"))
+  list(
+    ggplot2::geom_point(
+      ggplot2::aes(fill = .data$role, shape = .data$role),
+      data = points,
+      size = 3,
+      color = "white"
+    ),
+    ggplot2::scale_fill_manual(
+      name = NULL,
+      values = c(Query = query_color, Neighbor = neighbor_color),
+      drop = FALSE
+    ),
+    ggplot2::scale_shape_manual(
+      name = NULL,
+      values = c(Query = 24, Neighbor = 21),
+      drop = FALSE
+    )
+  )
 }
 
 plot_distance <- function(matches) {

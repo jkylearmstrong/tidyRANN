@@ -57,21 +57,14 @@ nn2_tibble <- function(
   .debug = FALSE
 ) {
   if (.debug) {
-    browser()
+    browser() # nocov
   }
 
   check_data_frame(case, "case")
   check_data_frame(control, "control")
   ties <- rlang::arg_match(ties)
   check_flag(replace, "replace")
-  if (missing(features) || !is.character(features) || length(features) == 0) {
-    cli::cli_abort(
-      "{.arg features} must be a character vector of column names."
-    )
-  }
-  check_columns(case, features, "case")
-  check_columns(control, features, "control")
-  check_unique(features, "features")
+  check_features(features, case, control)
   added <- c(".case_id", ".match_number", ".control_id", ".distance")
   check_reserved(control, added, "nn2_tibble", "control")
 
@@ -80,30 +73,12 @@ nn2_tibble <- function(
   if (n_controls == 0) {
     cli::cli_abort("{.arg control} must have at least one row.")
   }
-  if (!is_count(num_neighbors)) {
-    cli::cli_abort("{.arg num_neighbors} must be a positive whole number.")
-  }
-  if (num_neighbors > n_controls) {
-    cli::cli_abort(
-      "{.arg num_neighbors} is {num_neighbors}, but {.arg control} only has
-      {n_controls} row{?s}."
-    )
-  }
+  check_num_neighbors(num_neighbors, n_controls)
 
   case <- tibble::as_tibble(dplyr::ungroup(case))
   control <- tibble::as_tibble(dplyr::ungroup(control))
   all_features <- dplyr::bind_rows(case[features], control[features])
-  is_bad <- vapply(
-    all_features,
-    function(x) anyNA(x) || (is.numeric(x) && any(is.infinite(x))),
-    logical(1)
-  )
-  if (any(is_bad)) {
-    cli::cli_abort(
-      "{.arg features} must not contain missing or infinite values in
-      {.arg case} or {.arg control}. Check {.var {features[is_bad]}}."
-    )
-  }
+  check_complete(all_features)
   all_matrix <- expand_features(all_features)
 
   if (n_cases == 0) {
@@ -125,6 +100,54 @@ nn2_tibble <- function(
     dplyr::mutate(control, .control_id = dplyr::row_number()),
     by = ".control_id"
   )
+}
+
+check_num_neighbors <- function(x, n_controls, call = rlang::caller_env()) {
+  if (!is_count(x)) {
+    cli::cli_abort(
+      "{.arg num_neighbors} must be a positive whole number.",
+      call = call
+    )
+  }
+  if (x > n_controls) {
+    cli::cli_abort(
+      "{.arg num_neighbors} is {x}, but {.arg control} only has
+      {n_controls} row{?s}.",
+      call = call
+    )
+  }
+}
+
+check_features <- function(
+  features,
+  case,
+  control,
+  call = rlang::caller_env()
+) {
+  if (missing(features) || !is.character(features) || length(features) == 0) {
+    cli::cli_abort(
+      "{.arg features} must be a character vector of column names.",
+      call = call
+    )
+  }
+  check_columns(case, features, "case", call = call)
+  check_columns(control, features, "control", call = call)
+  check_unique(features, "features", call = call)
+}
+
+check_complete <- function(data, call = rlang::caller_env()) {
+  is_bad <- vapply(
+    data,
+    function(x) anyNA(x) || (is.numeric(x) && any(is.infinite(x))),
+    logical(1)
+  )
+  if (any(is_bad)) {
+    cli::cli_abort(
+      "{.arg features} must not contain missing or infinite values in
+      {.arg case} or {.arg control}. Check {.var {names(data)[is_bad]}}.",
+      call = call
+    )
+  }
 }
 
 # Expand factor and character columns into dummy variables. `data` holds the

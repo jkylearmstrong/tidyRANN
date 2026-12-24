@@ -4,8 +4,7 @@
 #' of each query row together with those of its neighbors, so that you can judge
 #' the matches by eye.
 #'
-#' @param x An object created by [nn2_fit()].
-#' @inheritParams nn2_fit-methods
+#' @inheritParams tidy.nn2_fit
 #' @param layout How to lay out the table:
 #'   * `"wide"`, the default, has one row per match, with the two values of each
 #'     column next to each other.

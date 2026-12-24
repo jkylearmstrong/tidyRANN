@@ -1,0 +1,12 @@
+bibentry(
+  bibtype = "Manual",
+  title = paste0("tidyRANN: ", meta$Title),
+  author = person(
+    "J Kyle",
+    "Armstrong",
+    comment = c(ORCID = "0000-0002-4269-0121")
+  ),
+  year = "2026",
+  note = paste("R package version", meta$Version),
+  url = "https://jkylearmstrong.github.io/tidyRANN/"
+)

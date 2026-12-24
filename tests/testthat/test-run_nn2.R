@@ -54,7 +54,8 @@ test_that("each choice of ties agrees with a brute-force search", {
         )
         expect_equal(
           as.data.frame(res),
-          reference(grid_points, grid_queries, k, ties)
+          reference(grid_points, grid_queries, k, ties),
+          tolerance = testthat_tolerance()
         )
 
         res <- nn2_neighbors(
@@ -65,7 +66,8 @@ test_that("each choice of ties agrees with a brute-force search", {
         )
         expect_equal(
           as.data.frame(res),
-          reference(grid_points, grid_points, k, ties, self = TRUE)
+          reference(grid_points, grid_points, k, ties, self = TRUE),
+          tolerance = testthat_tolerance()
         )
       }
     }
@@ -75,11 +77,11 @@ test_that("each choice of ties agrees with a brute-force search", {
 test_that("ties = 'any' gives the distances that RANN gives", {
   any <- nn2_neighbors(grid_points, k = 9, ties = "any")
   first <- nn2_neighbors(grid_points, k = 9)
-  expect_equal(any$.distance, first$.distance)
+  expect_equal(any$.distance, first$.distance, tolerance = testthat_tolerance())
   expect_true(all(any$.data_id != any$.query_id))
   # A bd tree cannot leave it to RANN
   bd <- nn2_neighbors(grid_points, k = 9, ties = "any", treetype = "bd")
-  expect_equal(bd, first)
+  expect_equal(bd, first, tolerance = testthat_tolerance())
 })
 
 test_that("ties = 'error' only stops if a tie does not fit", {
@@ -93,7 +95,7 @@ test_that("ties = 'error' only stops if a tie does not fit", {
     nn2_neighbors(data, query, k = 1, ties = "error"),
     "1 query has more than 1 neighbor,"
   )
-  expect_equal(
+  expect_identical(
     nn2_neighbors(data, query[1, , drop = FALSE], k = 3, ties = "error"),
     nn2_neighbors(data, query[1, , drop = FALSE], k = 3)
   )
@@ -103,11 +105,14 @@ test_that("ties = 'error' only stops if a tie does not fit", {
 test_that("every function takes ties", {
   data <- data.frame(x = c(1, 1, 1, 5))
   query <- data.frame(x = 1)
-  expect_equal(nrow(nn2_join(query, data, by = "x", k = 1, ties = "all")), 3)
+  expect_identical(
+    nrow(nn2_join(query, data, by = "x", k = 1, ties = "all")),
+    3L
+  )
   fit <- nn2_fit(data, k = 1, ties = "all")
-  expect_equal(augment(fit)$.n_neighbors, c(2, 2, 2, 3))
+  expect_identical(augment(fit)$.n_neighbors, c(2L, 2L, 2L, 3L))
   res <- nn2_tibble(query, data, 2, "x", ties = "distinct")
-  expect_equal(res$.control_id, c(1, 4))
+  expect_identical(res$.control_id, c(1L, 4L))
 })
 
 test_that("a radius search includes every duplicate within the radius", {
@@ -115,18 +120,18 @@ test_that("a radius search includes every duplicate within the radius", {
   query <- data.frame(x = c(1.5, 100, 5))
   for (treetype in c("kd", "bd")) {
     res <- nn2_neighbors(data, query, k = 6, radius = 1, treetype = treetype)
-    expect_equal(res$.query_id, c(1, 1, 3, 3, 3))
-    expect_equal(res$.data_id, c(2, 5, 1, 3, 6))
-    expect_equal(res$.neighbor, c(1, 2, 1, 2, 3))
+    expect_identical(res$.query_id, c(1L, 1L, 3L, 3L, 3L))
+    expect_identical(res$.data_id, c(2L, 5L, 1L, 3L, 6L))
+    expect_identical(res$.neighbor, c(1L, 2L, 1L, 2L, 3L))
     none <- nn2_neighbors(data, query[2, , drop = FALSE], k = 6, radius = 1)
-    expect_equal(nrow(none), 0)
+    expect_identical(nrow(none), 0L)
   }
 })
 
 test_that("a table of identical rows can be searched", {
   data <- data.frame(x = rep(1, 5), g = "a")
   res <- nn2_neighbors(data, k = 2, treetype = "bd")
-  expect_equal(res$.data_id, c(2, 3, 1, 3, 1, 2, 1, 2, 1, 2))
+  expect_identical(res$.data_id, c(2L, 3L, 1L, 3L, 1L, 2L, 1L, 2L, 1L, 2L))
 })
 
 test_that("nn2_tibble() works with a bd tree on duplicated controls", {
@@ -138,8 +143,12 @@ test_that("nn2_tibble() works with a bd tree on duplicated controls", {
     treetype = "bd"
   )
   expected <- reference(grid_points, grid_queries, 5, "first")
-  expect_equal(res$.control_id, expected$.data_id)
-  expect_equal(res$.distance, expected$.distance)
+  expect_identical(res$.control_id, expected$.data_id)
+  expect_equal(
+    res$.distance,
+    expected$.distance,
+    tolerance = testthat_tolerance()
+  )
   expect_error(
     nn2_tibble(grid_queries, grid_queries, 5, "a"),
     "only has 4 rows"

@@ -61,7 +61,7 @@ nn2_fit <- function(
 print.nn2_fit <- function(x, ...) {
   cat("<nn2_fit> nearest neighbor search\n")
   cat("Rows:    ", nrow(x$data), "\n", sep = "")
-  cat("Columns: ", paste(x$cols, collapse = ", "), "\n", sep = "")
+  cat("Columns: ", toString(x$cols), "\n", sep = "")
   cat("k:       ", if (is.null(x$k)) "default" else x$k, "\n", sep = "")
   if (!is.null(x$radius)) {
     cat("Radius:  ", x$radius, "\n", sep = "")

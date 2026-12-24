@@ -66,41 +66,15 @@ nn2_join <- function(
   check_data_frame(y, "y")
   type <- rlang::arg_match(type)
   ties <- rlang::arg_match(ties)
-  if (missing(by) || !is.character(by) || length(by) == 0 || anyNA(by)) {
-    cli::cli_abort("{.arg by} must be a character vector of column names.")
-  }
-  if (!is.character(suffix) || length(suffix) != 2 || anyNA(suffix)) {
-    cli::cli_abort("{.arg suffix} must be a character vector of length 2.")
-  }
-
-  by_y <- unname(by)
-  by_x <- if (is.null(names(by))) {
-    by_y
-  } else {
-    ifelse(names(by) == "", by_y, names(by))
-  }
-  if (anyDuplicated(data.frame(by_x, by_y))) {
-    cli::cli_abort("{.arg by} must not repeat the same pair of columns.")
-  }
-  check_columns(x, by_x, "x")
-  check_columns(y, by_y, "y")
-
+  by <- join_columns(by)
+  check_columns(x, by$x, "x")
+  check_columns(y, by$y, "y")
   # Work out the names first, so that a clash fails before a long search
-  shared <- intersect(names(x), names(y))
-  names_x <- ifelse(names(x) %in% shared, paste0(names(x), suffix[1]), names(x))
-  names_y <- ifelse(names(y) %in% shared, paste0(names(y), suffix[2]), names(y))
-  names_out <- c(names_x, names_y, ".neighbor", ".distance")
-  if (anyDuplicated(names_out)) {
-    clash <- unique(names_out[duplicated(names_out)])
-    cli::cli_abort(c(
-      "The result would have duplicated columns: {.var {clash}}.",
-      i = "Rename these columns, or choose a different {.arg suffix}."
-    ))
-  }
+  new_names <- join_names(names(x), names(y), suffix)
 
   matches <- search_neighbors(
-    data = stats::setNames(as.list(y)[by_y], by_x),
-    query = as.list(x)[by_x],
+    data = stats::setNames(as.list(y)[by$y], by$x),
+    query = as.list(x)[by$x],
     n_data = nrow(y),
     k = k,
     radius = radius,
@@ -117,7 +91,58 @@ nn2_join <- function(
 
   out_x <- tibble::as_tibble(dplyr::ungroup(x))[matches$.query_id, ]
   out_y <- tibble::as_tibble(dplyr::ungroup(y))[matches$.data_id, ]
-  names(out_x) <- names_x
-  names(out_y) <- names_y
+  names(out_x) <- new_names$x
+  names(out_y) <- new_names$y
   dplyr::bind_cols(out_x, out_y, matches[c(".neighbor", ".distance")])
+}
+
+# Split `by` into the columns of x and the columns of y that it pairs up
+join_columns <- function(by, call = rlang::caller_env()) {
+  if (missing(by) || !is.character(by) || length(by) == 0 || anyNA(by)) {
+    cli::cli_abort(
+      "{.arg by} must be a character vector of column names.",
+      call = call
+    )
+  }
+  by_y <- unname(by)
+  by_x <- if (is.null(names(by))) {
+    by_y
+  } else {
+    ifelse(names(by) == "", by_y, names(by))
+  }
+  if (anyDuplicated(data.frame(by_x, by_y))) {
+    cli::cli_abort(
+      "{.arg by} must not repeat the same pair of columns.",
+      call = call
+    )
+  }
+  list(x = by_x, y = by_y)
+}
+
+# Add the suffixes to the names that appear in both tables
+join_names <- function(names_x, names_y, suffix, call = rlang::caller_env()) {
+  if (!is.character(suffix) || length(suffix) != 2 || anyNA(suffix)) {
+    cli::cli_abort(
+      "{.arg suffix} must be a character vector of length 2.",
+      call = call
+    )
+  }
+  shared <- intersect(names_x, names_y)
+  in_both_x <- names_x %in% shared
+  in_both_y <- names_y %in% shared
+  names_x[in_both_x] <- paste0(names_x[in_both_x], suffix[1])
+  names_y[in_both_y] <- paste0(names_y[in_both_y], suffix[2])
+
+  names_out <- c(names_x, names_y, ".neighbor", ".distance")
+  if (anyDuplicated(names_out)) {
+    clash <- unique(names_out[duplicated(names_out)])
+    cli::cli_abort(
+      c(
+        "The result would have duplicated columns: {.var {clash}}.",
+        i = "Rename these columns, or choose a different {.arg suffix}."
+      ),
+      call = call
+    )
+  }
+  list(x = names_x, y = names_y)
 }
