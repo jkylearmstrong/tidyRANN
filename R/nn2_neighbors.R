@@ -139,21 +139,7 @@ search_neighbors <- function(
 
   k_supplied <- !is.null(k)
   n_available <- n_data - exclude_self
-  if (n_available < 1) {
-    cli::cli_abort(
-      "There are no rows to search for neighbors.",
-      call = call
-    )
-  }
-  if (!k_supplied) {
-    k <- min(10, n_available)
-  } else if (k > n_available) {
-    cli::cli_abort(
-      "{.arg k} is {k}, but only {n_available} row{?s} {?is/are} available as
-      neighbors.",
-      call = call
-    )
-  }
+  k <- resolve_k(k, n_available, call)
 
   features <- feature_matrices(data, query, scale = scale, call = call)
   if (nrow(features$query) == 0) {
@@ -176,19 +162,42 @@ search_neighbors <- function(
   }
   out <- do.call(find_matches, args)
 
-  if (
-    !is.null(radius) &&
-      !k_supplied &&
-      k < n_available &&
-      any(out$.neighbor == k)
-  ) {
+  if (!is.null(radius) && !k_supplied && k < n_available) {
+    warn_default_k(out, k)
+  }
+  out
+}
+
+# Choose the default for `k`, and check that there are enough rows
+resolve_k <- function(k, n_available, call) {
+  if (n_available < 1) {
+    cli::cli_abort(
+      "There are no rows to search for neighbors.",
+      call = call
+    )
+  }
+  if (is.null(k)) {
+    return(min(10, n_available))
+  }
+  if (k > n_available) {
+    cli::cli_abort(
+      "{.arg k} is {k}, but only {n_available} row{?s} {?is/are} available as
+      neighbors.",
+      call = call
+    )
+  }
+  k
+}
+
+# Warn if the default `k` may have cut a radius search short
+warn_default_k <- function(matches, k) {
+  if (any(matches$.neighbor == k)) {
     cli::cli_warn(c(
       "Some query rows reached the default limit of {k} neighbor{?s}.",
       i = "There may be more within {.arg radius}. Set {.arg k} to choose the
            limit."
     ))
   }
-  out
 }
 
 select_columns <- function(data, cols, call = rlang::caller_env()) {

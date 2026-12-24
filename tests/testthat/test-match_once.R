@@ -55,11 +55,19 @@ test_that("matching without replacement agrees with a brute-force search", {
       query <- make_points(15, seed + 100, grid)
       for (k in c(1, 3)) {
         res <- nn2_neighbors(data, query, k = k, replace = FALSE)
-        expect_equal(as.data.frame(res), greedy(data, query, k))
+        expect_equal(
+          as.data.frame(res),
+          greedy(data, query, k),
+          tolerance = testthat_tolerance()
+        )
         expect_false(anyDuplicated(res$.data_id) > 0)
 
         res <- nn2_neighbors(data, query, k = k, replace = FALSE, radius = 1.01)
-        expect_equal(as.data.frame(res), greedy(data, query, k, radius = 1.01))
+        expect_equal(
+          as.data.frame(res),
+          greedy(data, query, k, radius = 1.01),
+          tolerance = testthat_tolerance()
+        )
       }
     }
   }
@@ -72,7 +80,11 @@ test_that("a self search without replacement never matches a row to itself", {
       suppressWarnings(
         res <- nn2_neighbors(data, k = 1, replace = FALSE, treetype = treetype)
       )
-      expect_equal(as.data.frame(res), greedy(data, data, 1, self = TRUE))
+      expect_equal(
+        as.data.frame(res),
+        greedy(data, data, 1, self = TRUE),
+        tolerance = testthat_tolerance()
+      )
     }
   }
 })
@@ -80,9 +92,9 @@ test_that("a self search without replacement never matches a row to itself", {
 test_that("a query whose match is taken gets the next nearest row", {
   cases <- data.frame(x = c(0, 1))
   controls <- data.frame(x = c(2, 10))
-  expect_equal(nn2_neighbors(controls, cases, k = 1)$.data_id, c(1, 1))
+  expect_identical(nn2_neighbors(controls, cases, k = 1)$.data_id, c(1L, 1L))
   res <- nn2_neighbors(controls, cases, k = 1, replace = FALSE)
-  expect_equal(res$.data_id, c(2, 1))
+  expect_identical(res$.data_id, c(2L, 1L))
 })
 
 test_that("running out of rows gives a warning, but not with a radius", {
@@ -92,7 +104,11 @@ test_that("running out of rows gives a warning, but not with a radius", {
     res <- nn2_join(cases, controls, by = "x", replace = FALSE, type = "left"),
     "2 queries got no neighbor"
   )
-  expect_equal(res$x.y, c(1.1, 2.2, NA, NA))
+  expect_identical(res$x.y, c(1.1, 2.2, NA, NA))
+  expect_warning(
+    nn2_neighbors(controls, cases[1:2, , drop = FALSE], k = 2, replace = FALSE),
+    "2 queries got fewer than 2 neighbors"
+  )
   expect_no_warning(
     nn2_neighbors(controls, cases, k = 1, radius = 1, replace = FALSE)
   )
@@ -112,16 +128,16 @@ test_that("running out of rows gives a warning, but not with a radius", {
 test_that("many identical rows can be matched", {
   same <- data.frame(x = rep(1, 500))
   res <- nn2_neighbors(same, same, k = 1, replace = FALSE)
-  expect_equal(res$.data_id, 1:500)
+  expect_identical(res$.data_id, 1:500)
 })
 
 test_that("every function takes replace", {
   cases <- data.frame(x = c(0, 1))
   controls <- data.frame(x = c(2, 10))
   res <- nn2_tibble(cases, controls, 1, "x", replace = FALSE)
-  expect_equal(res$.control_id, c(2, 1))
+  expect_identical(res$.control_id, c(2L, 1L))
   fit <- nn2_fit(controls, k = 1, replace = FALSE)
-  expect_equal(tidy(fit, newdata = cases)$.data_id, c(2, 1))
+  expect_identical(tidy(fit, newdata = cases)$.data_id, c(2L, 1L))
   expect_error(nn2_fit(controls, replace = NA), "`replace`")
   expect_error(
     nn2_neighbors(controls, cases, k = 1, replace = FALSE, ties = "all"),

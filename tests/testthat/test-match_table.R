@@ -25,27 +25,27 @@ test_that("the wide layout pairs up the values of each match", {
       "site_neighbor"
     )
   )
-  expect_equal(res$id_query, c("x", "x", "y", "y", "z"))
-  expect_equal(res$site_neighbor, c("B", "A", "C", "D", NA))
-  expect_equal(res$age_neighbor, c(36, 30, 60, 65, NA))
+  expect_identical(res$id_query, c("x", "x", "y", "y", "z"))
+  expect_identical(res$site_neighbor, c("B", "A", "C", "D", NA))
+  expect_identical(res$age_neighbor, c(36, 30, 60, 65, NA))
 })
 
 test_that("the long layout puts neighbors under their query", {
   res <- match_table(fit, newdata = cases, layout = "long")
-  expect_equal(res$.query_id, c(1, 1, 1, 2, 2, 2, 3))
-  expect_equal(res$.neighbor, c(0, 1, 2, 0, 1, 2, 0))
-  expect_equal(res$age, c(34, 36, 30, 61, 60, 65, 200))
-  expect_equal(res$id, c("x", "2", "1", "y", "3", "4", "z"))
-  expect_equal(is.na(res$.distance), res$.role == "query")
+  expect_identical(res$.query_id, c(1L, 1L, 1L, 2L, 2L, 2L, 3L))
+  expect_identical(res$.neighbor, c(0L, 1L, 2L, 0L, 1L, 2L, 0L))
+  expect_identical(res$age, c(34, 36, 30, 61, 60, 65, 200))
+  expect_identical(res$id, c("x", "2", "1", "y", "3", "4", "z"))
+  expect_identical(is.na(res$.distance), res$.role == "query")
 })
 
 test_that("a self search and an empty newdata work", {
   self <- nn2_fit(controls, cols = age, k = 1)
-  expect_equal(match_table(self)$id_neighbor, c(2, 1, 4, 3))
-  expect_equal(nrow(match_table(self, layout = "long")), 8)
+  expect_identical(match_table(self)$id_neighbor, c(2L, 1L, 4L, 3L))
+  expect_identical(nrow(match_table(self, layout = "long")), 8L)
   for (layout in c("wide", "long")) {
     empty <- match_table(fit, newdata = cases[0, ], layout = layout)
-    expect_equal(nrow(empty), 0)
+    expect_identical(nrow(empty), 0L)
   }
   expect_error(match_table(cases), "nn2_fit")
 })

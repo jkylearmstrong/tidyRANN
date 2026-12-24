@@ -57,7 +57,7 @@ nn2_tibble <- function(
   .debug = FALSE
 ) {
   if (.debug) {
-    browser()
+    browser() # nocov
   }
 
   check_data_frame(case, "case")
@@ -80,30 +80,12 @@ nn2_tibble <- function(
   if (n_controls == 0) {
     cli::cli_abort("{.arg control} must have at least one row.")
   }
-  if (!is_count(num_neighbors)) {
-    cli::cli_abort("{.arg num_neighbors} must be a positive whole number.")
-  }
-  if (num_neighbors > n_controls) {
-    cli::cli_abort(
-      "{.arg num_neighbors} is {num_neighbors}, but {.arg control} only has
-      {n_controls} row{?s}."
-    )
-  }
+  check_num_neighbors(num_neighbors, n_controls)
 
   case <- tibble::as_tibble(dplyr::ungroup(case))
   control <- tibble::as_tibble(dplyr::ungroup(control))
   all_features <- dplyr::bind_rows(case[features], control[features])
-  is_bad <- vapply(
-    all_features,
-    function(x) anyNA(x) || (is.numeric(x) && any(is.infinite(x))),
-    logical(1)
-  )
-  if (any(is_bad)) {
-    cli::cli_abort(
-      "{.arg features} must not contain missing or infinite values in
-      {.arg case} or {.arg control}. Check {.var {features[is_bad]}}."
-    )
-  }
+  check_features(all_features)
   all_matrix <- expand_features(all_features)
 
   if (n_cases == 0) {
@@ -125,6 +107,37 @@ nn2_tibble <- function(
     dplyr::mutate(control, .control_id = dplyr::row_number()),
     by = ".control_id"
   )
+}
+
+check_num_neighbors <- function(x, n_controls, call = rlang::caller_env()) {
+  if (!is_count(x)) {
+    cli::cli_abort(
+      "{.arg num_neighbors} must be a positive whole number.",
+      call = call
+    )
+  }
+  if (x > n_controls) {
+    cli::cli_abort(
+      "{.arg num_neighbors} is {x}, but {.arg control} only has
+      {n_controls} row{?s}.",
+      call = call
+    )
+  }
+}
+
+check_features <- function(data, call = rlang::caller_env()) {
+  is_bad <- vapply(
+    data,
+    function(x) anyNA(x) || (is.numeric(x) && any(is.infinite(x))),
+    logical(1)
+  )
+  if (any(is_bad)) {
+    cli::cli_abort(
+      "{.arg features} must not contain missing or infinite values in
+      {.arg case} or {.arg control}. Check {.var {names(data)[is_bad]}}.",
+      call = call
+    )
+  }
 }
 
 # Expand factor and character columns into dummy variables. `data` holds the

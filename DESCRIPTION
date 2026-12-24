@@ -6,7 +6,7 @@ Authors@R:
            comment = c(ORCID = "0000-0002-4269-0121"))
 Description: Tidy wrappers for the fast nearest neighbor search in the
     'RANN' package. Search data frames directly, get the neighbors back as
-    a tibble with one row per match, and join two data frames by nearest
+    a 'tibble' with one row per match, and join two data frames by nearest
     neighbor. Methods for tidy(), augment() and glance() follow the
     conventions of the 'broom' package. Supports exact, approximate and
     fixed radius searches, optional standardization, and categorical
@@ -42,4 +42,4 @@ Encoding: UTF-8
 LazyData: true
 Language: en-US
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.3
+Config/roxygen2/version: 8.1.1

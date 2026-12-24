@@ -15,8 +15,10 @@ export(nn2_neighbors)
 export(nn2_tibble)
 export(tidy)
 export(tidy_nn2)
-importFrom(generics,augment)
-importFrom(generics,glance)
-importFrom(generics,tidy)
+importFrom(generics,
+  augment,
+  glance,
+  tidy
+)
 importFrom(magrittr,"%>%")
 importFrom(rlang,.data)

@@ -6,7 +6,9 @@
 \alias{tidyRANN-package}
 \title{tidyRANN: Tidy Nearest Neighbor Search with 'RANN'}
 \description{
-Tidy wrappers for the fast nearest neighbor search in the 'RANN' package. Search data frames directly, get the neighbors back as a tibble with one row per match, and join two data frames by nearest neighbor. Methods for tidy(), augment() and glance() follow the conventions of the 'broom' package. Supports exact, approximate and fixed radius searches, optional standardization, and categorical features.
+\if{html}{\figure{logo.svg}{options: style='float: right' alt='logo' width='120'}}
+
+Tidy wrappers for the fast nearest neighbor search in the 'RANN' package. Search data frames directly, get the neighbors back as a 'tibble' with one row per match, and join two data frames by nearest neighbor. Methods for tidy(), augment() and glance() follow the conventions of the 'broom' package. Supports exact, approximate and fixed radius searches, optional standardization, and categorical features.
 }
 \seealso{
 Useful links:
@@ -19,6 +21,11 @@ Useful links:
 }
 \author{
 \strong{Maintainer}: J Kyle Armstrong \email{j.kyle.armstrong@gmail.com} (\href{https://orcid.org/0000-0002-4269-0121}{ORCID})
+
+Authors:
+\itemize{
+  \item J Kyle Armstrong \email{j.kyle.armstrong@gmail.com} (\href{https://orcid.org/0000-0002-4269-0121}{ORCID})
+}
 
 }
 \keyword{internal}

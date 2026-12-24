@@ -21,9 +21,9 @@ test_that("nn2_tibble works", {
     filter(id == 1) %>%
     mutate(feature1 = 0) %>%
     mutate(feature2 = 1) %>%
-    mutate(feature3 = .5) %>%
+    mutate(feature3 = 0.5) %>%
     mutate(feature4 = 2 * pi) %>%
-    mutate(feature5 = .75) %>%
+    mutate(feature5 = 0.75) %>%
     mutate(feature6 = 42)
 
   # Remove the old and put our specific case back in cases
@@ -62,11 +62,11 @@ test_that("nn2_tibble works", {
       "feature4",
       "feature5",
       "feature6"
-    ),
+    )
   )
 
-  expect_equal(nrow(matched_controls), num_neighbors * n_cases)
-  expect_equal(
+  expect_identical(nrow(matched_controls), num_neighbors * n_cases)
+  expect_identical(
     tibble::as_tibble(the_one),
     matched_controls %>%
       filter(.case_id == 1 | .control_id == 1) %>%
@@ -86,14 +86,14 @@ test_that("a radius search leaves out unfilled slots", {
     searchtype = "radius",
     radius = 1.5
   )
-  expect_equal(res$.case_id, c(1L, 1L))
-  expect_equal(res$.control_id, 1:2)
-  expect_equal(res$.distance, c(0, 1))
+  expect_identical(res$.case_id, c(1L, 1L))
+  expect_identical(res$.control_id, 1:2)
+  expect_equal(res$.distance, c(0, 1), tolerance = testthat_tolerance())
 })
 
 test_that("an empty case gives an empty result", {
   res <- nn2_tibble(control[0, ], control, 2, "x")
-  expect_equal(nrow(res), 0)
+  expect_identical(nrow(res), 0L)
   expect_named(
     res,
     c(".case_id", ".match_number", ".control_id", ".distance", "x", "g")
@@ -108,18 +108,18 @@ test_that("missing and infinite values in features are reported", {
   expect_error(nn2_tibble(bad, control, 1, "x"), "missing or infinite")
   # Missing values elsewhere do not matter
   control$note <- NA
-  expect_equal(nrow(nn2_tibble(control, control, 1, "x")), 4)
+  expect_identical(nrow(nn2_tibble(control, control, 1, "x")), 4L)
 })
 
 test_that("categorical features still match", {
   res <- nn2_tibble(data.frame(x = 1, g = "c"), control, 1, c("x", "g"))
-  expect_equal(res$.control_id, 1L)
-  expect_equal(res$.distance, 1)
+  expect_identical(res$.control_id, 1L)
+  expect_equal(res$.distance, 1, tolerance = testthat_tolerance())
 })
 
 test_that("grouping does not change which controls are returned", {
   grouped <- dplyr::group_by(control, g)
-  expect_equal(
+  expect_identical(
     nn2_tibble(control, grouped, 2, "x"),
     nn2_tibble(control, control, 2, "x")
   )
@@ -143,12 +143,12 @@ test_that("a feature with a single value has no effect", {
     cases$same <- value
     control$same <- value
     res <- nn2_tibble(cases, control, 2, c("x", "same"))
-    expect_equal(res[1:4], expected)
+    expect_identical(res[1:4], expected)
   }
   # Even if it is the only one
   res <- nn2_tibble(cases, control, 2, "same", ties = "first")
-  expect_equal(res$.control_id, c(1L, 2L, 1L, 2L))
-  expect_equal(res$.distance, numeric(4))
+  expect_identical(res$.control_id, c(1L, 2L, 1L, 2L))
+  expect_equal(res$.distance, numeric(4), tolerance = testthat_tolerance())
 })
 
 test_that("a level found in only one of the tables still counts", {
@@ -158,27 +158,27 @@ test_that("a level found in only one of the tables still counts", {
     1,
     "sex"
   )
-  expect_equal(res$.distance, 1)
+  expect_equal(res$.distance, 1, tolerance = testthat_tolerance())
 })
 
 test_that("distances do not depend on the contrasts option", {
   cases <- data.frame(g = "b")
   expected <- nn2_tibble(cases, control, 4, "g", ties = "first")
   rlang::local_options(contrasts = c("contr.sum", "contr.poly"))
-  expect_equal(nn2_tibble(cases, control, 4, "g", ties = "first"), expected)
+  expect_identical(nn2_tibble(cases, control, 4, "g", ties = "first"), expected)
 })
 
 test_that("a category with a single value does not affect the matches", {
   case <- data.frame(x = c(1, 3), sex = "F", site = factor("A"))
   pool <- data.frame(x = 1:4, sex = "F", site = factor("A"))
-  expect_equal(
+  expect_identical(
     nn2_tibble(case, pool, 2, c("x", "sex", "site"), ties = "first"),
     nn2_tibble(case, pool, 2, "x", ties = "first")
   )
   # Every control is equally far when nothing varies
   res <- nn2_tibble(case, pool, 2, "sex", ties = "first")
-  expect_equal(res$.control_id, c(1L, 2L, 1L, 2L))
-  expect_equal(res$.distance, rep(0, 4))
+  expect_identical(res$.control_id, c(1L, 2L, 1L, 2L))
+  expect_equal(res$.distance, rep(0, 4), tolerance = testthat_tolerance())
 })
 
 test_that("columns of control that clash with the result are an error", {
@@ -189,11 +189,15 @@ test_that("columns of control that clash with the result are an error", {
   }
   # The columns of case are not returned, so they cannot clash
   case <- data.frame(x = 1, .distance = 5)
-  expect_equal(nn2_tibble(case, control, 1, "x")$.distance, 0)
+  expect_equal(
+    nn2_tibble(case, control, 1, "x")$.distance,
+    0,
+    tolerance = testthat_tolerance()
+  )
 })
 
 test_that("num_neighbors must be a whole number", {
   expect_error(nn2_tibble(control, control, 2.5, "x"), "whole number")
-  expect_equal(nrow(nn2_tibble(control, control, 4, "x")), 16)
+  expect_identical(nrow(nn2_tibble(control, control, 4, "x")), 16L)
   expect_error(nn2_tibble(control, control, 5, "x"), "only has 4 rows")
 })

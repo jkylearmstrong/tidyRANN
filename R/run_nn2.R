@@ -30,15 +30,7 @@ run_nn2 <- function(
   }
 
   if (ties == "any") {
-    # One extra slot, because a point is normally its own nearest neighbor
-    n_search <- min(k + !is.null(self), nrow(data))
-    out <- search(data, query, n_search)
-    if (!is.null(self)) {
-      out <- out[!is_self(out, self), ]
-      out$.neighbor <- sequence(rle(out$.query_id)$lengths)
-      out <- out[out$.neighbor <= k, ]
-    }
-    return(out)
+    return(search_any(data, query, k, self, search))
   }
 
   found <- search_distinct(data, query, k, groups, ties, self, search)
@@ -46,8 +38,32 @@ run_nn2 <- function(
     return(empty_neighbors())
   }
   out <- expand_groups(found, groups, k, ties, self)
-  if (ties == "error" && any(out$.neighbor > k)) {
-    n_tied <- length(unique(out$.query_id[out$.neighbor > k]))
+  if (ties == "error") {
+    check_ties(out, k, call)
+  }
+  if (ties %in% c("first", "distinct")) {
+    out <- out[out$.neighbor <= k, ]
+  }
+  out
+}
+
+# Leave ties to `RANN::nn2()`
+search_any <- function(data, query, k, self, search) {
+  # One extra slot, because a point is normally its own nearest neighbor
+  n_search <- min(k + !is.null(self), nrow(data))
+  out <- search(data, query, n_search)
+  if (!is.null(self)) {
+    out <- out[!is_self(out, self), ]
+    out$.neighbor <- sequence(rle(out$.query_id)$lengths)
+    out <- out[out$.neighbor <= k, ]
+  }
+  out
+}
+
+# Stop if a tie gave any query more than k neighbors
+check_ties <- function(matches, k, call) {
+  n_tied <- length(unique(matches$.query_id[matches$.neighbor > k]))
+  if (n_tied > 0) {
     cli::cli_abort(
       c(
         "{n_tied} quer{?y has/ies have} more than {k} neighbor{?s}, because of
@@ -57,10 +73,6 @@ run_nn2 <- function(
       call = call
     )
   }
-  if (ties %in% c("first", "distinct")) {
-    out <- out[out$.neighbor <= k, ]
-  }
-  out
 }
 
 # Group the identical rows of a matrix. The rows in group i are `size[i]`
@@ -119,14 +131,7 @@ search_distinct <- function(
       size <- pmin(size, 1)
     }
 
-    level_start <- match(index, index)
-    total <- cumsum(as.double(size))
-    before <- total - size
-    before <- before - before[level_start]
-    # Tied groups all start from the first of them
-    is_tied <- c(FALSE, diff(index) == 0 & diff(found$.distance) == 0)
-    before <- before[cummax(ifelse(is_tied, 0L, seq_along(is_tied)))]
-
+    before <- count_before(index, found$.distance, size)
     found$size <- size
     found$before <- before
     # The last group is past the k-th neighbor once k others come before it
@@ -141,6 +146,17 @@ search_distinct <- function(
     n_search <- min(2 * n_search, n_distinct)
   }
   dplyr::bind_rows(empty_neighbors(), results)
+}
+
+# Count the neighbors that each query has in the groups closer than each group.
+# `index` is the query of each group, and groups are sorted by distance within
+# a query.
+count_before <- function(index, distance, size) {
+  before <- cumsum(as.double(size)) - size
+  before <- before - before[match(index, index)]
+  # Tied groups all start from the first of them
+  is_tied <- c(FALSE, diff(index) == 0 & diff(distance) == 0)
+  before[cummax(ifelse(is_tied, 0L, seq_along(is_tied)))]
 }
 
 # Replace matches to groups by matches to their rows, with ties in row order
