@@ -2,6 +2,9 @@
 
 ## tidyRANN 0.0.1.9000
 
+- `citation("tidyRANN")` now gives the author and the website of the
+  package, and `CITATION.cff` lets GitHub show the same citation.
+
 ### New functions
 
 - [`nn2_neighbors()`](https://jkylearmstrong.github.io/tidyRANN/reference/nn2_neighbors.md)

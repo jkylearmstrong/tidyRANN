@@ -8,7 +8,7 @@
 ## Citation
 
 Source:
-[`DESCRIPTION`](https://github.com/jkylearmstrong/tidyRANN/blob/main/DESCRIPTION)
+[`inst/CITATION`](https://github.com/jkylearmstrong/tidyRANN/blob/main/inst/CITATION)
 
 Armstrong J (2026). *tidyRANN: Tidy Nearest Neighbor Search with
 'RANN'*. R package version 0.0.1.9000,

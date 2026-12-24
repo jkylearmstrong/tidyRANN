@@ -21,3 +21,10 @@ lhs %>% rhs
 ## Value
 
 The result of calling `rhs(lhs)`.
+
+## Examples
+
+``` r
+c(1, 4, 9) %>% sqrt()
+#> [1] 1 2 3
+```
