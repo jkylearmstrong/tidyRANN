@@ -18,7 +18,9 @@ Two GitHub rulesets protect `main` and the release tags. They are kept here so t
 - `format-check`
 - `pkgdown`
 
-Some checks run but are not required: R devel, because a change in R itself can break it; macOS, because its runners can be queued for a long time; the other older R versions; and Codecov.
+Some checks run but are not required: R devel, because a change in R itself can break it; the other older R versions; and Codecov.
+
+macOS is checked once a week, and on demand, by `macos-check.yaml`. GitHub often has no macOS runner free and then cancels the job, which would mark every other check in the same workflow run as failed.
 
 If you rename a job, or change the list of R versions, update the names here and apply the ruleset again. Otherwise pull requests wait for a check that no longer exists.
 
